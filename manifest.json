@@ -1,0 +1,10 @@
+{
+  "name": "CasinoHeist",
+  "version_number": "1.1.0",
+  "website_url": "https://github.com/Sokenzane/REPO-CasinoHeist",
+  "description": "Find a trapdoor in the shop and play blackjack with the team's money. Watch the dealer's hands. Everyone needs the mod.",
+  "dependencies": [
+    "BepInEx-BepInExPack-5.4.2100",
+    "Zehs-REPOLib-4.5.2"
+  ]
+}
