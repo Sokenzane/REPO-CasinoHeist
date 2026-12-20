@@ -1,0 +1,23 @@
+# Casino Heist changelog
+
+[1.1.0](#110) | [1.0.0](#100)
+
+## 1.1.0
+
+- New icon.
+- A short guide opens when you first sit down. Reopen it with H or the ? plate. You can change the shortcut and how often the guide appears.
+- Leaving with a locked bet now asks first. Confirm within four seconds to give up your stake. A forfeited hand shows LEFT and play continues for everyone else.
+- Everyone in the lobby needs 1.1.0.
+
+## 1.0.0
+
+First release.
+
+- A hidden trapdoor in the shop, at a new spot every visit, leads to BUST STOP: a basement card room with a blackjack table and a dealer with mechanical hands.
+- Team blackjack with the shop money: 1 to 6 seats (4 by default), $1K / $2K / $5K / $10K / All-in chips, hit, stand and double, everyone confirms before the deal, 10 rounds per shop by default.
+- Table view with arrow-key play, or first person with V. Floating totals and results, and a history of the last five rounds.
+- Avatars call out their moves through game chat (can be turned off).
+- The dealer reacts when he wins or loses, and sometimes cheats. Watch his sleeve.
+- The host runs the game. Everyone in the lobby needs the mod.
+- Optional F11 test menu for hosts, also listed in the Sokenzane Dev Hub (F9).
+- Made with generative AI (OpenAI GPT-6.3 Astra and Anthropic Claude), see the README.
