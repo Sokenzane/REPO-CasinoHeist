@@ -15,6 +15,7 @@ namespace CasinoHeist
             Log = Logger;
             Lang.Bind(Config, "General");
             ModConfig.Bind(Config);
+            Lang.LocalizeConfig(Config);
             var go = new GameObject("CasinoHeist.Runtime") { hideFlags = HideFlags.HideAndDontSave };
             DontDestroyOnLoad(go);
             go.AddComponent<Casino>();
