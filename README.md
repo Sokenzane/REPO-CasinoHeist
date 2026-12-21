@@ -49,6 +49,10 @@ Watch the dealer when the last hand finishes. If you catch a sideways glance, he
 - A win earns your stake again. A tie returns your stake. A two-card blackjack pays 3 to 2. The shop counts whole thousands, so the table holds a spare $500 until the next half-thousand payout in the same visit. An unmatched $500 expires when you leave the shop.
 - There are ten rounds per shop by default. The dealer sometimes swaps his hidden card if it turns a losing round into a win for the house. Set `CheatChance` to 0 for a fair game.
 
+## Language
+
+The mod's texts come in English and French. Set `Language` in the "General" section of the config (or in REPOConfig): `Auto`, the default, follows the game's own language setting; `English` and `French` force one. It only changes your screen, so each player can pick their own, and it applies right away. Spoken actions at the table use the host's language. The words printed on the table follow your setting at your next visit.
+
 ## Configuration
 
 Settings live in `BepInEx/config/Sokenzane.CasinoHeist.cfg` after the first launch. You can also use REPOConfig. The host sets the rules for each shop visit.

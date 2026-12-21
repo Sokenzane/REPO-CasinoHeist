@@ -1,6 +1,12 @@
 # Casino Heist changelog
 
-[1.1.0](#110) | [1.0.0](#100)
+[1.2.0](#120) | [1.1.0](#110) | [1.0.0](#100)
+
+## 1.2.0
+
+- French translation. New `Language` setting (Auto, English, French) in General: Auto follows the game's language. Your own screen only, applied right away; the words on the table change at your next visit.
+- Spoken actions at the table use the host's language.
+- No network change: plays with 1.1.0.
 
 ## 1.1.0
 

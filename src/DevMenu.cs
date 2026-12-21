@@ -27,7 +27,11 @@ namespace CasinoHeist
             if (kb.enterKey.wasPressedThisFrame) status = Casino.Instance.DebugAction(index, card);
         }
         // Rows 0-3 work anywhere in a run (for quick tests); the rest need the shop.
-        string[] Rows => new[]{"Win level, go to shop","Give team $1K","Give team $10K","Give team $100K",
+        string[] Rows => Lang.French ? new[]{"Gagner le niveau, aller au magasin","Donner $1K à l'équipe","Donner $10K à l'équipe","Donner $100K à l'équipe",
+            "Aller à la trappe","Aller à la table","Ouvrir la trappe","Déplacer la trappe",
+            "Forcer la prochaine carte   <  "+Blackjack.Label(card)+"  >","Forcer la prochaine triche",
+            "Remettre à zéro la limite de manches","Écrire le sabot dans le log","Forcer la donne (mises validées)"}
+            : new[]{"Win level, go to shop","Give team $1K","Give team $10K","Give team $100K",
             "Go to hatch","Go to table","Open hatch","Re-roll hatch",
             "Force next card   <  "+Blackjack.Label(card)+"  >","Force next cheat attempt",
             "Reset round limit","Print shoe to log","Force deal (confirmed only)"};
@@ -38,10 +42,10 @@ namespace CasinoHeist
             float x = Screen.width - 354;
             float h = 140 + rows.Length * 27;
             Casino.Panel(x, 68, 335, h);
-            Casino.Line(x + 14, 78, 306, "CASINO HEIST    /    HOST", Color.yellow);
+            Casino.Line(x + 14, 78, 306, Lang.T("CASINO HEIST    /    HOST", "CASINO HEIST    /    HÔTE"), Color.yellow);
             for (int i = 0; i < rows.Length; i++)
                 Casino.Line(x + 14, 113 + i * 27, 306, (i == index ? ">  " : "    ") + rows[i], i == index ? Color.yellow : Color.white);
-            Casino.Line(x + 14, 68 + h - 65, 307, "Arrows to select, Enter to run", Color.gray);
+            Casino.Line(x + 14, 68 + h - 65, 307, Lang.T("Arrows to select, Enter to run", "Flèches pour choisir, Entrée pour lancer"), Color.gray);
             Casino.Line(x + 14, 68 + h - 37, 307, status, Color.cyan);
         }
     }
@@ -50,7 +54,7 @@ namespace CasinoHeist
     {
         internal string DebugAction(int i, int card)
         {
-            if (!Host) return "Host only.";
+            if (!Host) return Lang.T("Host only.", "Hôte seulement.");
             switch (i)
             {
                 case 0: return SkipToShop();
@@ -58,49 +62,49 @@ namespace CasinoHeist
                 case 2: return GiveMoney(10);
                 case 3: return GiveMoney(100);
             }
-            if (!Shop || Game == null || Visit == null || ending) return "Wait for a shop and a clear spot.";
+            if (!Shop || Game == null || Visit == null || ending) return Lang.T("Wait for a shop and a clear spot.", "Attends un magasin et un endroit dégagé.");
             switch (i)
             {
                 case 4: Travel(false); break;
                 case 5: Travel(true, true); break;
                 case 6: Visit.Open = Visit.Pushed = dirty = true; break;
                 case 7:
-                    if (!Placement.Pick(Visit, false)) return "No other clear floor.";
+                    if (!Placement.Pick(Visit, false)) return Lang.T("No other clear floor.", "Pas d'autre sol dégagé.");
                     Visit.Pushed = Visit.Open = false;
                     dirty = true;
                     break;
-                case 8: Game.Forced = card; return "Next draw   " + Blackjack.Label(card);
-                case 9: Game.ForceCheat = true; return "Queued for next deal.";
+                case 8: Game.Forced = card; return Lang.T("Next draw   ", "Prochaine carte   ") + Blackjack.Label(card);
+                case 9: Game.ForceCheat = true; return Lang.T("Queued for next deal.", "Prévu pour la prochaine donne.");
                 case 10: Game.ResetLimit(); break;
-                case 12: return Game.ForceDeal() ? "Dealt confirmed bets." : "No confirmed bets ready.";
+                case 12: return Game.ForceDeal() ? Lang.T("Dealt confirmed bets.", "Mises validées distribuées.") : Lang.T("No confirmed bets ready.", "Aucune mise validée prête.");
                 case 11: Plugin.Log.LogInfo("Shoe, top first   " + string.Join(" ", Game.Shoe.Select(Blackjack.Label))); break;
             }
-            return "Done.";
+            return Lang.T("Done.", "Fait.");
         }
         /// <summary>Dev: end the current level as a success and load the shop (same path as a finished level).</summary>
         string SkipToShop()
         {
             var run = RunManager.instance;
-            if (!run || !GameManager.instance) return "No run loaded.";
-            if (SemiFunc.RunIsShop()) return "Already in the shop.";
+            if (!run || !GameManager.instance) return Lang.T("No run loaded.", "Aucune partie chargée.");
+            if (SemiFunc.RunIsShop()) return Lang.T("Already in the shop.", "Déjà au magasin.");
             try
             {
                 if (SemiFunc.RunIsLevel()) run.ChangeLevel(true, false);
                 else if (SemiFunc.RunIsLobby()) run.ChangeLevel(false, false, RunManager.ChangeLevelType.Shop);
-                else return "Start a run first.";
+                else return Lang.T("Start a run first.", "Lance d'abord une partie.");
             }
             catch (Exception e)
             {
                 Plugin.Log.LogError("Skip to shop failed: " + e);
-                return "Failed, see the log.";
+                return Lang.T("Failed, see the log.", "Échec, voir le log.");
             }
             Plugin.Log.LogInfo("[dev] Skipped to the shop.");
-            return "Loading the shop...";
+            return Lang.T("Loading the shop...", "Chargement du magasin...");
         }
         /// <summary>Dev: add shop money (thousands). Works in levels, the truck and the shop.</summary>
         string GiveMoney(int k)
         {
-            if (!RunManager.instance || !StatsManager.instance || !PunManager.instance) return "No run loaded.";
+            if (!RunManager.instance || !StatsManager.instance || !PunManager.instance) return Lang.T("No run loaded.", "Aucune partie chargée.");
             if (Shop && Game != null && Visit != null && !ending) Game.Grant(k);
             else
             {
@@ -108,7 +112,7 @@ namespace CasinoHeist
                 Refresh();
             }
             Plugin.Log.LogInfo($"[dev] +${k}K, team now ${SemiFunc.StatGetRunCurrency()}K.");
-            return $"+${k}K   team ${SemiFunc.StatGetRunCurrency()}K";
+            return $"+${k}K   {Lang.T("team", "équipe")} ${SemiFunc.StatGetRunCurrency()}K";
         }
         static readonly Color Gold = new Color(1, .8f, .42f);
         internal static void Panel(float x, float y, float w, float h)

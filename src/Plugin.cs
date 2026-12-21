@@ -6,13 +6,14 @@ using UnityEngine;
 
 namespace CasinoHeist
 {
-    [BepInPlugin("Sokenzane.CasinoHeist", "CasinoHeist", "1.1.0")]
+    [BepInPlugin("Sokenzane.CasinoHeist", "CasinoHeist", "1.2.0")]
     public sealed class Plugin : BaseUnityPlugin
     {
         internal static ManualLogSource Log;
         void Awake()
         {
             Log = Logger;
+            Lang.Bind(Config, "General");
             ModConfig.Bind(Config);
             var go = new GameObject("CasinoHeist.Runtime") { hideFlags = HideFlags.HideAndDontSave };
             DontDestroyOnLoad(go);
@@ -23,7 +24,7 @@ namespace CasinoHeist
             foreach (var target in new[]{AccessTools.Method(typeof(TruckScreenText),"ShopCompleted"),
                                          AccessTools.Method(typeof(RunManager),"ChangeLevel")})
                 patch.Patch(target, prefix: new HarmonyMethod(typeof(Plugin), nameof(BeforeExit)));
-            Log.LogInfo("Casino Heist 1.1.0 loaded.");
+            Log.LogInfo("Casino Heist 1.2.0 loaded.");
         }
         static void SeatInput()
         {
