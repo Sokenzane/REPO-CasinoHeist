@@ -36,7 +36,9 @@ namespace CasinoHeist
     internal static class Controls
     {
         public const int Confirm = 5, Hit = 6, Stand = 7, Double = 8, Leave = 9, Help = 10;
-        public static readonly string[] Names = { "$1K", "$2K", "$5K", "$10K", "All-in", "Confirm", "Hit", "Stand", "Double", "Leave", "Help" };
+        public static string[] Names => Lang.French ? NamesFr : NamesEn;
+        static readonly string[] NamesEn = { "$1K", "$2K", "$5K", "$10K", "All-in", "Confirm", "Hit", "Stand", "Double", "Leave", "Help" };
+        static readonly string[] NamesFr = { "$1K", "$2K", "$5K", "$10K", "Tapis", "Valider", "Carte", "Rester", "Doubler", "Partir", "Aide" };
         public static List<int> Options(View s, int seat)
         {
             var result = new List<int>();
@@ -106,18 +108,18 @@ namespace CasinoHeist
                 case Move.Bet:
                     switch (amount)
                     {
-                        case 1: return "One K.";
-                        case 2: return "Two K.";
-                        case 5: return "Five K.";
-                        case 10: return "Ten K.";
-                        case -1: return alternate ? "All in!" : "Everything!";
+                        case 1: return Lang.T("One K.", "Un K.");
+                        case 2: return Lang.T("Two K.", "Deux K.");
+                        case 5: return Lang.T("Five K.", "Cinq K.");
+                        case 10: return Lang.T("Ten K.", "Dix K.");
+                        case -1: return alternate ? Lang.T("All in!", "Tapis !") : Lang.T("Everything!", "Tout !");
                     }
                     break;
-                case Move.Confirm: return alternate ? "Deal me in!" : "Ready.";
-                case Move.Hit: return alternate ? "Hit me!" : "One more!";
-                case Move.Stand: return alternate ? "Stand." : "I'll stay.";
-                case Move.Double: return alternate ? "Double down!" : "Double it!";
-                case Move.Leave: return alternate ? "I'm out." : "Cash me out.";
+                case Move.Confirm: return alternate ? Lang.T("Deal me in!", "Distribue !") : Lang.T("Ready.", "Prêt.");
+                case Move.Hit: return alternate ? Lang.T("Hit me!", "Carte !") : Lang.T("One more!", "Encore une !");
+                case Move.Stand: return alternate ? Lang.T("Stand.", "Je reste.") : Lang.T("I'll stay.", "Ça me va.");
+                case Move.Double: return alternate ? Lang.T("Double down!", "Je double !") : Lang.T("Double it!", "Double !");
+                case Move.Leave: return alternate ? Lang.T("I'm out.", "Je me retire.") : Lang.T("Cash me out.", "Je passe à la caisse.");
             }
             return null;
         }

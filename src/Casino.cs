@@ -254,7 +254,7 @@ namespace CasinoHeist
             if (ModConfig.SpeakActions.Value)
             {
                 string line = Controls.Speech(m, arg, UnityEngine.Random.value < .5f);
-                if (line != null) try { a.ChatMessageSend(line, "en-US"); }
+                if (line != null) try { a.ChatMessageSend(line, Lang.SpeechLocale); }
                     catch (Exception e) { Error(e); }
             }
             return true;
@@ -271,7 +271,7 @@ namespace CasinoHeist
         {
             prompts.Reset();
             if (!Host) Net.Request(Visit, m, arg, ++serial);
-            else if (!Apply(Local, m, arg)) Tip("That move isn't available.");
+            else if (!Apply(Local, m, arg)) Tip(Lang.T("That move isn't available.", "Ce coup n'est pas possible."));
         }
         internal void Tip(string text) { tip = text; tipUntil = Time.time + 2.6f; }
 
@@ -345,15 +345,15 @@ namespace CasinoHeist
             if (digit >= 0)
             {
                 int shortcut = Table.CanBet ? digit : Controls.Hit + digit;
-                if (shortcut > Controls.Double || !options.Contains(shortcut)) { Tip("That move isn't available."); return; }
+                if (shortcut > Controls.Double || !options.Contains(shortcut)) { Tip(Lang.T("That move isn't available.", "Ce coup n'est pas possible.")); return; }
                 selected = column = shortcut;
                 press = true;
             }
             set.Highlight(Seat, selected, Table);
-            prompt = "Arrows    [ " + Controls.Names[selected] + " ]    Enter / E";
+            prompt = Lang.T("Arrows", "Flèches") + "    [ " + Controls.Names[selected] + " ]    " + Lang.T("Enter / E", "Entrée / E");
             if (!press) return;
             if (selected < Controls.Confirm && !Controls.Affordable(Table, Seat, selected))
-            { Tip(selected == 4 ? "The team has no money to bet." : "The team can't cover " + Controls.Names[selected] + "."); return; }
+            { Tip(selected == 4 ? Lang.T("The team has no money to bet.", "L'équipe n'a pas d'argent à miser.") : Lang.T("The team can't cover ", "L'équipe ne peut pas couvrir ") + Controls.Names[selected] + "."); return; }
             if (selected < Controls.Confirm) Send(Move.Bet, Blackjack.Chips[selected]);
             else if (selected == Controls.Confirm) Send(Move.Confirm, h.Bet);
             else if (selected == Controls.Leave) RequestLeave();
@@ -408,22 +408,22 @@ namespace CasinoHeist
                 if (!Visit.Open && Aim(hatch + new Vector3(0, .08f, -.33f), .24f))
                 {
                     hold = SemiFunc.InputHold(InputKey.Interact) ? hold + Time.deltaTime : 0;
-                    prompt = $"Hold E to lift the ring   {Mathf.Min(100, (int)(100 * hold))}%";
+                    prompt = Lang.T($"Hold E to lift the ring   {Mathf.Min(100, (int)(100 * hold))}%", $"Maintiens E pour soulever l'anneau   {Mathf.Min(100, (int)(100 * hold))} %");
                     if (hold >= 1) { Send(Move.Open); hold = 0; }
                 }
                 else
                 {
                     hold = 0;
-                    if (Visit.Open && Aim(hatch, .61f)) { prompt = "E   Climb down"; if (press) Travel(true); }
+                    if (Visit.Open && Aim(hatch, .61f)) { prompt = Lang.T("E   Climb down", "E   Descendre"); if (press) Travel(true); }
                     else if (!Visit.Pushed && Visit.Cover != Cover.None && Aim(hatch + Vector3.left * .49f, .41f))
-                    { prompt = "E   Push aside"; if (press) Send(Move.PushCover); }
+                    { prompt = Lang.T("E   Push aside", "E   Pousser"); if (press) Send(Move.PushCover); }
                 }
                 return;
             }
             var b = Visit.Basement;
             if (Aim(b + Layout.Ladder + Vector3.up * 1.11f, .84f, 2.1f))
             {
-                prompt = "E   Climb back up";
+                prompt = Lang.T("E   Climb back up", "E   Remonter");
                 if (press) Travel(false);
                 return;
             }
@@ -434,7 +434,7 @@ namespace CasinoHeist
                     if (Aim(Stool(i) + Vector3.up * .45f, .34f, 2.2f))
                     {
                         bool ok = Table.Seats[i].Owner == 0 && Table.CanBet;
-                        prompt = ok ? "E   Sit at seat " + (i + 1) : "Seat unavailable";
+                        prompt = ok ? Lang.T("E   Sit at seat ", "E   S'asseoir à la place ") + (i + 1) : Lang.T("Seat unavailable", "Place indisponible");
                         if (press && ok) Send(Move.Sit, i);
                         break;
                     }
@@ -443,7 +443,7 @@ namespace CasinoHeist
             float a = Layout.Angle(seat, Table.Seats.Length);
             var spot = b + Layout.Spot(a);
             var facing = Layout.Facing(a);
-            prompt = "E   Leave seat";
+            prompt = Lang.T("E   Leave seat", "E   Quitter la place");
             int digit = -1;
             for (int j = 0; kb != null && j < 5; j++)
                 if (kb[(Key)((int)Key.Digit1 + j)].wasPressedThisFrame) digit = j;
@@ -456,12 +456,12 @@ namespace CasinoHeist
                 bool confirm = kb != null && kb.enterKey.wasPressedThisFrame;
                 if (Table.Phase == Phase.Betting && (confirm || Aim(b + Layout.Deal, .195f, 3.2f)))
                 {
-                    prompt = "E   Confirm bet";
+                    prompt = Lang.T("E   Confirm bet", "E   Valider la mise");
                     if (press || confirm)
                     {
                         int stake = Table.Seats[seat].Bet;
                         if (stake > 0) Send(Move.Confirm, stake);
-                        else Tip("Pick a chip first.");
+                        else Tip(Lang.T("Pick a chip first.", "Choisis d'abord un jeton."));
                     }
                     return;
                 }
@@ -469,7 +469,7 @@ namespace CasinoHeist
                 {
                     if (!Aim(spot + facing * Layout.Chip(j, Table.Seats.Length, Table.ShowingFinal), .062f * Layout.ChipScale(Table.Seats.Length))) continue;
                     int chip = Blackjack.Chips[j];
-                    prompt = "E   Bet " + (chip < 0 ? "all-in" : "$" + chip + "K");
+                    prompt = Lang.T("E   Bet ", "E   Miser ") + (chip < 0 ? Lang.T("all-in", "tapis") : "$" + chip + "K");
                     if (press) Send(Move.Bet, chip);
                     return;
                 }
@@ -481,7 +481,7 @@ namespace CasinoHeist
                 {
                     if (!Aim(spot + facing * new Vector3((j - 1) * .148f, .017f, -.168f), .075f)) continue;
                     var action = (Move)((int)Move.Hit + j);
-                    prompt = "E   " + action;
+                    prompt = "E   " + Controls.Names[Controls.Hit + j];
                     if (press) Send(action);
                     return;
                 }

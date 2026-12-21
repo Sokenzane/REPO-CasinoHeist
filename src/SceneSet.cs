@@ -92,7 +92,7 @@ namespace CasinoHeist
             }
             leavePlate = Part("Exit control", room, Vector3.zero);
             Part("Card", leavePlate, Vector3.zero).localScale = new Vector3(1.8f, 1, .55f);
-            Text(leavePlate, "LEAVE", Vector3.up * .006f, .049f, Ink);
+            Text(leavePlate, Lang.T("LEAVE", "PARTIR"), Vector3.up * .006f, .049f, Ink);
             helpPlate = Part("Help control", leavePlate, new Vector3(.18f, 0, 0));
             Part("Card", helpPlate, Vector3.zero).localScale = new Vector3(.8f, 1, .55f);
             Text(helpPlate, "?", Vector3.up * .006f, .058f, Ink);
@@ -139,7 +139,7 @@ namespace CasinoHeist
                 fore[i] = Part("ForeArm" + side, room, Vector3.zero);
                 hand[i] = Part("Hand" + side, room, Vector3.zero);
             }
-            Text(room, "CONFIRM", Layout.Deal, .058f, Ink);
+            Text(room, Lang.T("CONFIRM", "VALIDER"), Layout.Deal, .058f, Ink);
             int n = v.Table.Seats.Length;
             counts = new int[n + 1];
             spots = new Vector3[n];
@@ -157,7 +157,7 @@ namespace CasinoHeist
                 // Local +Z points away from the player, with +X on the right when seated.
                 plate.localRotation = turns[i];
                 for (int j = 0; j < 3; j++)
-                    Text(plate, new[] { "HIT", "STAND", "DOUBLE" }[j], new Vector3((j - 1) * .148f, .019f, -.168f), .036f, Ink);
+                    Text(plate, (Lang.French ? new[] { "CARTE", "RESTER", "DOUBLER" } : new[] { "HIT", "STAND", "DOUBLE" })[j], new Vector3((j - 1) * .148f, .019f, -.168f), .036f, Ink);
             }
             for (int i = n; i < 4; i++)
             {
@@ -322,7 +322,7 @@ namespace CasinoHeist
                         {
                             var chip = Part("Chip" + j, pivot, Layout.Chip(j, spots.Length, s.ShowingFinal));
                             chip.localScale = Vector3.one * Layout.ChipScale(spots.Length);
-                            Text(chip, j == 4 ? "ALL" : Blackjack.Chips[j] + "K", Vector3.up * .023f, .042f, j == 3 ? Color.white : Ink);
+                            Text(chip, j == 4 ? Lang.T("ALL", "TAPIS") : Blackjack.Chips[j] + "K", Vector3.up * .023f, .042f, j == 3 ? Color.white : Ink);
                         }
                     if (h.Bet > 0)
                     {

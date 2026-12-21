@@ -60,9 +60,16 @@ namespace CasinoHeist
             cam.fieldOfView = Mathf.Lerp(savedFov, fov, t);
         }
 
-        static string Result(Hand h) => h.Result.ToString().ToUpperInvariant() + " " + RoundSummary.Cash((long)h.Paid - h.Stake);
+        static string Result(Hand h) => OutcomeName(h.Result) + " " + RoundSummary.Cash((long)h.Paid - h.Stake);
         static string Faces(List<int> cards) => string.Join(" ", cards.Select(Blackjack.Label));
-        static readonly string[] ShortResult = { "-", "WIN", "LOSE", "PUSH", "BUST", "BJ", "LEFT" };
+        static string[] ShortResult => Lang.French ? ShortResultFr : ShortResultEn;
+        static readonly string[] ShortResultEn = { "-", "WIN", "LOSE", "PUSH", "BUST", "BJ", "LEFT" };
+        static readonly string[] ShortResultFr = { "-", "GAGNÉ", "PERDU", "NUL", "SAUTÉ", "BJ", "PARTI" };
+        static string OutcomeName(Outcome o) => !Lang.French ? o.ToString().ToUpperInvariant() : o switch
+        {
+            Outcome.Win => "GAGNÉ", Outcome.Lose => "PERDU", Outcome.Push => "ÉGALITÉ", Outcome.Bust => "SAUTÉ",
+            Outcome.Blackjack => "BLACKJACK", Outcome.Left => "PARTI", _ => "-",
+        };
         static readonly Color Mint = new Color(.53f, .94f, .74f), Coral = new Color(1, .58f, .45f);
         static Color Tone(long net) => net > 0 ? Mint : net < 0 ? Coral : Color.white;
 
@@ -94,26 +101,26 @@ namespace CasinoHeist
             }
             if (final)
             {
-                Cell(10, w - 20, "ROUND " + s.Round + "    /    FINAL HANDS", Gold, true);
+                Cell(10, w - 20, Lang.T("ROUND ", "MANCHE ") + s.Round + Lang.T("    /    FINAL HANDS", "    /    MAINS FINALES"), Gold, true);
                 y += line;
-                Cell(10, w - 20, "Dealer    " + Faces(s.Dealer) + "    /    " + Blackjack.Total(s.Dealer), Color.white, true);
+                Cell(10, w - 20, Lang.T("Dealer    ", "Croupier    ") + Faces(s.Dealer) + "    /    " + Blackjack.Total(s.Dealer), Color.white, true);
                 y += line;
                 for (int i = 0; i < n; i++)
                 {
                     var h = s.Seats[i];
                     if (h.FinalBet == 0) continue;
-                    Cell(10, w * .55f - 14, $"S{i + 1}    " + Faces(h.Cards) + "   /   " + Blackjack.Total(h.Cards), Color.white);
+                    Cell(10, w * .55f - 14, $"{Lang.T("S", "P")}{i + 1}    " + Faces(h.Cards) + "   /   " + Blackjack.Total(h.Cards), Color.white);
                     Cell(w * .55f, w * .45f - 7, Result(h), Tone((long)h.Paid - h.Stake), true);
                     y += line;
                 }
                 y += line;
             }
-            Cell(10, w - 20, "LAST FIVE    /    BY SEAT", Gold, true);
+            Cell(10, w - 20, Lang.T("LAST FIVE    /    BY SEAT", "CINQ DERNIÈRES    /    PAR PLACE"), Gold, true);
             y += line;
             float col = (w - 108) / n;
-            Cell(10, 34, "Rnd", Gold);
-            for (int i = 0; i < n; i++) Cell(43 + i * col, col, "S" + (i + 1), Gold);
-            Cell(w - 64, 60, "Team", Gold);
+            Cell(10, 34, Lang.T("Rnd", "Man."), Gold);
+            for (int i = 0; i < n; i++) Cell(43 + i * col, col, Lang.T("S", "P") + (i + 1), Gold);
+            Cell(w - 64, 60, Lang.T("Team", "Équipe"), Gold);
             foreach (var row in s.History)
             {
                 y += line;
@@ -171,8 +178,8 @@ namespace CasinoHeist
             if (s.Dealer.Count > 0)
             {
                 int score = Blackjack.Score(s.Dealer);
-                string suffix = score > 21 ? "  BUST" : score == 21 && s.Dealer.Count == 2 ? "  BLACKJACK" : "";
-                FloatLabel(cam, Visit.Basement + new Vector3(0, 1.05f, .283f), "Dealer  " + Blackjack.Total(s.Dealer) + suffix, Gold, size);
+                string suffix = score > 21 ? Lang.T("  BUST", "  SAUTÉ") : score == 21 && s.Dealer.Count == 2 ? "  BLACKJACK" : "";
+                FloatLabel(cam, Visit.Basement + new Vector3(0, 1.05f, .283f), Lang.T("Dealer  ", "Croupier  ") + Blackjack.Total(s.Dealer) + suffix, Gold, size);
             }
             for (int i = 0; i < s.Seats.Length; i++)
             {
@@ -198,11 +205,11 @@ namespace CasinoHeist
                 {
                     string label = Blackjack.Total(h.Cards);
                     if (s.ShowingFinal) label += "\n" + Result(h);
-                    else if (h.Score > 21) label += "  BUST";
+                    else if (h.Score > 21) label += Lang.T("  BUST", "  SAUTÉ");
                     else if (h.Natural) label += "  BLACKJACK";
                     FloatLabel(cam, point + Layout.Facing(a) * new Vector3(0, .18f, .222f), label, h.Score > 21 ? new Color(1, .48f, .36f) : i == s.Turn ? Gold : Color.white, size);
                 }
-                if (h.Bet > 0) FloatLabel(cam, point + Vector3.up * .085f, "$" + h.Bet + "K" + (s.Phase == Phase.Betting && h.Confirmed ? " READY" : ""), Gold, size - 3);
+                if (h.Bet > 0) FloatLabel(cam, point + Vector3.up * .085f, "$" + h.Bet + "K" + (s.Phase == Phase.Betting && h.Confirmed ? Lang.T(" READY", " PRÊT") : ""), Gold, size - 3);
             }
         }
         void SeatPanel()
@@ -215,21 +222,21 @@ namespace CasinoHeist
             void Row(float offset, string text, Color color) => Line(x + 10, y + offset, w - 20, text, color, true);
             if (!guide)
             {
-                Row(8, $"Leave the table? Your ${prompts.Cost}K bet is lost.", Coral);
-                Row(38, "Choose Leave again or press Enter within 4 seconds.", Gold);
-                Row(66, "Esc, another action or waiting cancels.", Color.white);
+                Row(8, Lang.T($"Leave the table? Your ${prompts.Cost}K bet is lost.", $"Quitter la table ? Ta mise de ${prompts.Cost}K est perdue."), Coral);
+                Row(38, Lang.T("Choose Leave again or press Enter within 4 seconds.", "Choisis Partir à nouveau ou Entrée sous 4 secondes."), Gold);
+                Row(66, Lang.T("Esc, another action or waiting cancels.", "Échap, une autre action ou l'attente annule."), Color.white);
                 return;
             }
-            Row(9, "BUST STOP     /     HOW TO PLAY", Gold);
-            Row(42, "Follow the ace to the hatch. Hold E to open it.", Color.white);
-            Row(67, "Press E to climb down, then E at a free stool.", Color.white);
-            Row(100, "You bet the team's shop money. The dealer may cheat.", Gold);
-            Row(127, "Choose a chip with 1-5, then CONFIRM with Enter.", Color.white);
-            Row(152, "Get closer to 21 than the dealer without going over.", Color.white);
-            Row(177, "1  HIT draws a card.    2  STAND keeps your total.", Color.white);
-            Row(202, "3  DOUBLE bets again and draws one last card.", Color.white);
-            Row(235, "Arrows + Enter/E select    /    " + ModConfig.CameraKey.Value + " changes view", Gold);
-            Row(263, "Enter, E or Esc closes    /    " + ModConfig.HelpKey.Value + " reopens", Gold);
+            Row(9, Lang.T("BUST STOP     /     HOW TO PLAY", "BUST STOP     /     COMMENT JOUER"), Gold);
+            Row(42, Lang.T("Follow the ace to the hatch. Hold E to open it.", "Suis l'as jusqu'à la trappe. Maintiens E pour l'ouvrir."), Color.white);
+            Row(67, Lang.T("Press E to climb down, then E at a free stool.", "E pour descendre, puis E sur un tabouret libre."), Color.white);
+            Row(100, Lang.T("You bet the team's shop money. The dealer may cheat.", "Tu mises l'argent de l'équipe. Le croupier peut tricher."), Gold);
+            Row(127, Lang.T("Choose a chip with 1-5, then CONFIRM with Enter.", "Choisis un jeton avec 1-5, puis VALIDER avec Entrée."), Color.white);
+            Row(152, Lang.T("Get closer to 21 than the dealer without going over.", "Approche-toi plus de 21 que le croupier sans dépasser."), Color.white);
+            Row(177, Lang.T("1  HIT draws a card.    2  STAND keeps your total.", "1  CARTE : en tirer une.    2  RESTER : garder ton total."), Color.white);
+            Row(202, Lang.T("3  DOUBLE bets again and draws one last card.", "3  DOUBLER : remiser et tirer une dernière carte."), Color.white);
+            Row(235, Lang.T("Arrows + Enter/E select    /    ", "Flèches + Entrée/E : choisir    /    ") + ModConfig.CameraKey.Value + Lang.T(" changes view", " : change la vue"), Gold);
+            Row(263, Lang.T("Enter, E or Esc closes    /    ", "Entrée, E ou Échap : fermer    /    ") + ModConfig.HelpKey.Value + Lang.T(" reopens", " : rouvrir"), Gold);
         }
 
         void TableOverlay()
@@ -245,22 +252,22 @@ namespace CasinoHeist
             string keys = "";
             if (betting)
             {
-                title = s.Left == 0 ? "TABLE CLOSED" : $"READY   {s.Seats.Count(h => h.Confirmed)} / {s.Seats.Count(h => h.Owner != 0)}";
+                title = s.Left == 0 ? Lang.T("TABLE CLOSED", "TABLE FERMÉE") : $"{Lang.T("READY", "PRÊTS")}   {s.Seats.Count(h => h.Confirmed)} / {s.Seats.Count(h => h.Owner != 0)}";
                 if (s.Seconds > 0) title += "     AFK " + Mathf.CeilToInt(s.Seconds) + "s";
                 if (s.Left != 0 && mine != null)
-                    keys = mine.Confirmed ? "Bet locked   /   Waiting for players" : "1-5   $1K / $2K / $5K / $10K / All-in" + (overview ? "      Arrows   Select" : "      Enter   Confirm");
+                    keys = mine.Confirmed ? Lang.T("Bet locked   /   Waiting for players", "Mise verrouillée   /   En attente des joueurs") : Lang.T("1-5   $1K / $2K / $5K / $10K / All-in", "1-5   $1K / $2K / $5K / $10K / Tapis") + (overview ? Lang.T("      Arrows   Select", "      Flèches   Choisir") : Lang.T("      Enter   Confirm", "      Entrée   Valider"));
             }
             if (s.Turn >= 0)
             {
                 var player = Avatar(s.Seats[s.Turn].Owner);
-                title = (me == s.Turn ? "YOUR TURN" : player ? player.playerName + " plays" : "Seat " + (s.Turn + 1)) + "    " + Mathf.CeilToInt(s.Seconds) + "s";
-                if (me == s.Turn) keys = "1   Hit      2   Stand" + (!mine.AllIn && mine.Cards.Count == 2 && s.Money >= mine.Bet ? "      3   Double" : "");
+                title = (me == s.Turn ? Lang.T("YOUR TURN", "À TOI") : player ? player.playerName + Lang.T(" plays", " joue") : Lang.T("Seat ", "Place ") + (s.Turn + 1)) + "    " + Mathf.CeilToInt(s.Seconds) + "s";
+                if (me == s.Turn) keys = Lang.T("1   Hit      2   Stand", "1   Carte      2   Rester") + (!mine.AllIn && mine.Cards.Count == 2 && s.Money >= mine.Bet ? Lang.T("      3   Double", "      3   Doubler") : "");
             }
             if (s.Phase == Phase.Results)
             {
-                title = "ROUND " + s.Round + "    " + RoundSummary.Cash(s.History[0].TeamNet) + " team";
-                if (s.Left == 0) title += "   CLOSED";
-                else if (mine != null) keys = "1-5   Pick a chip for the next round";
+                title = Lang.T("ROUND ", "MANCHE ") + s.Round + "    " + RoundSummary.Cash(s.History[0].TeamNet) + Lang.T(" team", " équipe");
+                if (s.Left == 0) title += Lang.T("   CLOSED", "   FERMÉE");
+                else if (mine != null) keys = Lang.T("1-5   Pick a chip for the next round", "1-5   Choisis un jeton pour la prochaine manche");
             }
             float w = Mathf.Min(660, Screen.width * .95f), x = (Screen.width - w) / 2;
             float y = Screen.height * .856f;
@@ -268,7 +275,7 @@ namespace CasinoHeist
             y = Mathf.Min(y, Screen.height - height - 6);
             Panel(x, y, w, height);
             Line(x + 15, y + 6, w * .42f, title, Gold);
-            string balance = (mine != null && s.Phase != Phase.Results ? "Bet $" + mine.Bet + "K      " : "") + "Free $" + Mathf.Max(0, free) + "K     " + (s.Left < 0 ? "Unlimited" : s.Left + " rounds left") + (s.Half ? "   +$500 held" : "");
+            string balance = (mine != null && s.Phase != Phase.Results ? Lang.T("Bet $", "Mise $") + mine.Bet + "K      " : "") + Lang.T("Free $", "Libre $") + Mathf.Max(0, free) + "K     " + (s.Left < 0 ? Lang.T("Unlimited", "Illimité") : s.Left + Lang.T(" rounds left", " manches restantes")) + (s.Half ? Lang.T("   +$500 held", "   +$500 en attente") : "");
             Line(x + w * .42f, y + 6, w * .57f, balance, Color.white, true);
             if (me < 0) return;
             if (prompts.Guide || prompts.Cost > 0)
@@ -291,7 +298,7 @@ namespace CasinoHeist
                 }
             }
             if (keys != "") Line(x, y + 30, w, keys, Color.white, true);
-            Line(x, y + height - 29, w, ModConfig.CameraKey.Value + (overview ? "   First person" : "   Table view") + "     " + ModConfig.HelpKey.Value + "   Help     " + prompt, Gold, true);
+            Line(x, y + height - 29, w, ModConfig.CameraKey.Value + (overview ? Lang.T("   First person", "   1re personne") : Lang.T("   Table view", "   Vue table")) + "     " + ModConfig.HelpKey.Value + Lang.T("   Help     ", "   Aide     ") + prompt, Gold, true);
         }
     }
 }
