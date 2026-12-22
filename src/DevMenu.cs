@@ -24,29 +24,30 @@ namespace CasinoHeist
             if (kb.downArrowKey.wasPressedThisFrame) index = (index + 1) % n;
             if (kb.leftArrowKey.wasPressedThisFrame) card = (card + 51) % 52;
             if (kb.rightArrowKey.wasPressedThisFrame) card = (card + 1) % 52;
-            if (kb.enterKey.wasPressedThisFrame) status = Casino.Instance.DebugAction(index, card);
+            if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)
+            {
+                DevPanel.Remember("Casino Heist", Rows[index] + (index == 8 ? "  " + Blackjack.Label(card) : ""));
+                status = Casino.Instance.DebugAction(index, card);
+            }
         }
         // Rows 0-3 work anywhere in a run (for quick tests); the rest need the shop.
         string[] Rows => Lang.French ? new[]{"Gagner le niveau, aller au magasin","Donner $1K à l'équipe","Donner $10K à l'équipe","Donner $100K à l'équipe",
             "Aller à la trappe","Aller à la table","Ouvrir la trappe","Déplacer la trappe",
-            "Forcer la prochaine carte   <  "+Blackjack.Label(card)+"  >","Forcer la prochaine triche",
+            "Forcer la prochaine carte","Forcer la prochaine triche",
             "Remettre à zéro la limite de manches","Écrire le sabot dans le log","Forcer la donne (mises validées)"}
             : new[]{"Win level, go to shop","Give team $1K","Give team $10K","Give team $100K",
             "Go to hatch","Go to table","Open hatch","Re-roll hatch",
-            "Force next card   <  "+Blackjack.Label(card)+"  >","Force next cheat attempt",
+            "Force next card","Force next cheat attempt",
             "Reset round limit","Print shoe to log","Force deal (confirmed only)"};
+        static readonly Color Accent = new Color(.37f, .83f, .65f); // table felt
         void OnGUI()
         {
-            if (!IsOpen) return;
-            var rows = Rows;
-            float x = Screen.width - 354;
-            float h = 140 + rows.Length * 27;
-            Casino.Panel(x, 68, 335, h);
-            Casino.Line(x + 14, 78, 306, Lang.T("CASINO HEIST    /    HOST", "CASINO HEIST    /    HÔTE"), Color.yellow);
-            for (int i = 0; i < rows.Length; i++)
-                Casino.Line(x + 14, 113 + i * 27, 306, (i == index ? ">  " : "    ") + rows[i], i == index ? Color.yellow : Color.white);
-            Casino.Line(x + 14, 68 + h - 65, 307, Lang.T("Arrows to select, Enter to run", "Flèches pour choisir, Entrée pour lancer"), Color.gray);
-            Casino.Line(x + 14, 68 + h - 37, 307, status, Color.cyan);
+            if (!IsOpen || Event.current.type != EventType.Repaint) return;
+            var rows = new DevPanel.Row[Rows.Length];
+            for (int i = 0; i < rows.Length; i++) rows[i] = i == 8 ? DevPanel.Row.Choice(Rows[i], Blackjack.Label(card)) : Rows[i];
+            string key = ModConfig.DevMenuKey.Value;
+            DevPanel.Draw("Casino Heist", Accent, null, rows, index, null, status, null,
+                Lang.T($"Up/Down: choose   Left/Right: card   Enter: run   {key}: close", $"Haut/Bas : choisir   Gauche/Droite : carte   Entrée : lancer   {key} : fermer"));
         }
     }
 

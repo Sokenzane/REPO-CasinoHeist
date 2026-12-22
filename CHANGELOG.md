@@ -1,6 +1,13 @@
 # Casino Heist changelog
 
-[1.2.0](#120) | [1.1.0](#110) | [1.0.0](#100)
+[1.2.1](#121) | [1.2.0](#120) | [1.1.0](#110) | [1.0.0](#100)
+
+## 1.2.1
+
+- The test menu has the same look as the other Sokenzane mods: same place, same layout, only the accent colour changes. Values and ON / OFF states line up on the right, and the panel scales with the screen height.
+- The test menu lists the last commands used, across all the Sokenzane test menus.
+- The numpad Enter key works in the test menu.
+- No network change: plays with 1.1.0 and 1.2.0.
 
 ## 1.2.0
 
