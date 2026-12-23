@@ -1,10 +1,11 @@
 # Casino Heist changelog
 
-[1.2.1](#121) | [1.2.0](#120) | [1.1.0](#110) | [1.0.0](#100)
+[1.2.2](#122) | [1.2.1](#121) | [1.2.0](#120) | [1.1.0](#110) | [1.0.0](#100)
 
-## Unreleased
+## 1.2.2
 
 - The dealer cheats less often by default: `CheatChance` is now 5 % (was 10 %). An existing config file keeps its old value; change it in REPOConfig or delete the line to get the new default. Only the host's setting counts.
+- No network change: plays with 1.1.0 and later.
 
 ## 1.2.1
 
