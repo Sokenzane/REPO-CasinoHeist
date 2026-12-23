@@ -106,7 +106,7 @@ Settings live in `BepInEx/config/Sokenzane.CasinoHeist.cfg` after the first laun
 | Table | CameraKey | V | Toggle first person while seated. |
 | Table | ConfirmTimeout | 0 | Optional seconds after the first confirmation. Zero waits indefinitely. Try 120 for public games. |
 | Table | TurnTimer | 20 | Seconds to play each hand. |
-| Dealer | CheatChance | 10 | Percentage chance the dealer tries to cheat each round. |
+| Dealer | CheatChance | 5 | Percentage chance the dealer tries to cheat each round. |
 | Dealer | CheatTells | true | Keep the glance, sound and bent corner. |
 | Dev | DevMenuEnabled | false | Enable the host's test menu. |
 | Dev | DevMenuKey | F11 | Pick a shortcut. |

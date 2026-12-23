@@ -2,6 +2,10 @@
 
 [1.2.1](#121) | [1.2.0](#120) | [1.1.0](#110) | [1.0.0](#100)
 
+## Unreleased
+
+- The dealer cheats less often by default: `CheatChance` is now 5 % (was 10 %). An existing config file keeps its old value; change it in REPOConfig or delete the line to get the new default. Only the host's setting counts.
+
 ## 1.2.1
 
 - The test menu has the same look as the other Sokenzane mods: same place, same layout, only the accent colour changes. Values and ON / OFF states line up on the right, and the panel scales with the screen height.
