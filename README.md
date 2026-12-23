@@ -4,13 +4,22 @@
 
 # Casino Heist
 
-[How to play](#how-to-play) · [The money](#the-money) · [Configuration](#configuration) · [Multiplayer](#multiplayer) · [Compatibility](#compatibility) · [Developer menu](#developer-menu) · [AI disclosure](#ai-disclosure) · [Source and license](#source-and-license)
-
 Somewhere in the shop, an ace of spades points to a trapdoor. Downstairs at **BUST STOP**, an old dealer in a green visor has a blackjack table and four empty stools.
 
 **You bet the team's shop money.** Ask your crew before you go all-in. Everyone needs the mod to see the room and play.
 
 ## How to play
+
+1. Follow the point of the ace to an iron ring beside a rug or box, and push the cover aside.
+2. Hold **E** on the ring for one second, look into the opening and press **E** again.
+3. Look at a free stool and press **E** to sit.
+4. Pick a chip, then press **Enter** to confirm your bet.
+5. On your turn, choose HIT, STAND or DOUBLE within 20 seconds.
+
+Press **H** while seated to reopen the guide.
+
+<details>
+<summary>The full guide, step by step</summary>
 
 The guide opens the first time you sit after launching the game. Press Enter, E or Esc to close it. Press **H** while seated to reopen it, or move right from Leave to the **?** plate in table view. The game keeps running while you read.
 
@@ -21,6 +30,11 @@ The guide opens the first time you sit after launching the game. Press Enter, E 
 5. Play goes from left to right. Choose HIT, STAND or DOUBLE. Each hand has 20 seconds before it stands automatically. A double costs another stake and gives you exactly one more card.
 6. Choose Leave in table view. In first person, look away from the controls and press E or walk away. Leaving before CONFIRM is free. Once locked in, press Enter or choose Leave again within four seconds to forfeit the displayed stake. Walking away brings you back to the stool for this choice. Wait, press Esc or take another action to cancel. A forfeited hand shows LEFT and pays nothing. Press E at the ladder to go back up.
 
+</details>
+
+<details>
+<summary>Keyboard shortcuts</summary>
+
 | Keyboard shortcut | While seated |
 |---|---|
 | 1 through 5 during betting | $1K, $2K, $5K, $10K, All-in |
@@ -29,6 +43,11 @@ The guide opens the first time you sit after launching the game. Press Enter, E 
 | H | Open the guide |
 | V | Switch between the table and first person |
 | 1, 2, 3 on your turn | Hit, Stand, Double |
+
+</details>
+
+<details>
+<summary>Reading the table, the dealer and his tricks</summary>
 
 The lower panel shows your options, your bet and the unreserved balance. Look above the cards for totals and results. A soft 7/17 counts the ace as 1 or 11. Only the visible dealer card counts before the reveal.
 
@@ -42,20 +61,36 @@ The dealer uses six decks, checks for blackjack on an ace or ten-value card and 
 
 Watch the dealer when the last hand finishes. If you catch a sideways glance, hear a card slide or spot a bent corner, he may have switched his hidden card.
 
+</details>
+
 ## The money
+
+Bets come out of the shop balance and winnings go back into it. A win earns your stake again, a tie returns it and a two-card blackjack pays 3 to 2. Ten rounds per shop by default.
+
+<details>
+<summary>All-in, doubles, forfeits and cheating</summary>
 
 - The team pays active bets together when the deal starts. Leaving after confirmation but before the deal costs the locked amount immediately. A purchase that leaves too little money cancels the pending bets. Winnings go back into the shop balance after the dealer plays.
 - All-in reserves the money left after other bets. Only one person can take it per round. You can't double an all-in. Other hands can double on their first two cards if the team has enough left.
 - A win earns your stake again. A tie returns your stake. A two-card blackjack pays 3 to 2. The shop counts whole thousands, so the table holds a spare $500 until the next half-thousand payout in the same visit. An unmatched $500 expires when you leave the shop.
 - There are ten rounds per shop by default. The dealer sometimes swaps his hidden card if it turns a losing round into a win for the house. Set `CheatChance` to 0 for a fair game.
 
-## Language
+</details>
 
-The mod's texts come in English and French. Set `Language` in the "General" section of the config (or in REPOConfig): `Auto`, the default, follows the game's own language setting; `English` and `French` force one. It only changes your screen, so each player can pick their own, and it applies right away. In French, the option names in REPOConfig and the descriptions in the config file (what r2modman shows) are translated too; the keys in the file stay the same, so your settings carry over. Spoken actions at the table use the host's language. The words printed on the table follow your setting at your next visit.
+## Multiplayer
+
+Everyone in the lobby needs Casino Heist 1.1.0. The host handles the shoe, bets, timers and payouts. Late joiners get the table on the next update. A disconnected player's hand stands. A player without the mod can't enter the room but still shares the shop balance.
+
+## Installation
+
+Use a mod manager (r2modman, Thunderstore Mod Manager): it also installs BepInEx and REPOLib. By hand, copy `CasinoHeist.dll` into `BepInEx/plugins/`.
 
 ## Configuration
 
 Settings live in `BepInEx/config/Sokenzane.CasinoHeist.cfg` after the first launch. You can also use REPOConfig. The host sets the rules for each shop visit.
+
+<details>
+<summary>All settings</summary>
 
 | Section | Setting | Default | Effect |
 |---|---|---|---|
@@ -76,19 +111,27 @@ Settings live in `BepInEx/config/Sokenzane.CasinoHeist.cfg` after the first laun
 | Dev | DevMenuEnabled | false | Enable the host's test menu. |
 | Dev | DevMenuKey | F11 | Pick a shortcut. |
 
-## Multiplayer
+</details>
 
-Everyone in the lobby needs Casino Heist 1.1.0. The host handles the shoe, bets, timers and payouts. Late joiners get the table on the next update. A disconnected player's hand stands. A player without the mod can't enter the room but still shares the shop balance.
+<details>
+<summary>Language: English and French</summary>
 
-## Compatibility
+The mod's texts come in English and French. Set `Language` in the "General" section of the config (or in REPOConfig): `Auto`, the default, follows the game's own language setting; `English` and `French` force one. It only changes your screen, so each player can pick their own, and it applies right away. In French, the option names in REPOConfig and the descriptions in the config file (what r2modman shows) are translated too; the keys in the file stay the same, so your settings carry over. Spoken actions at the table use the host's language. The words printed on the table follow your setting at your next visit.
 
-Requires BepInEx and REPOLib. Runs independently of the other Sokenzane mods and uses Photon event 162. The hatch skips areas with gambling-room names it recognises. It hasn't been tested alongside REPOGambling yet.
+</details>
 
-## Developer menu
+<details>
+<summary>Developer menu (off by default)</summary>
 
 Enable `DevMenuEnabled` and press F11 as host. The first commands work anywhere in a run: end the level and go straight to the shop, or give the team $1K, $10K or $100K. The table commands need the shop. The optional Sokenzane Dev Hub lists the menu under F9. Use Up and Down to select, Left and Right to choose a card, and Enter to run a command.
 
 You can go to the hatch or table, open or move the hatch, force the next draw, force a cheat attempt, deal confirmed hands, reset the round limit or print the shoe to the BepInEx log. Force deal and the optional timeout both skip unconfirmed bets. Money changes affect your run.
+
+</details>
+
+## Compatibility
+
+Requires BepInEx and REPOLib. Runs independently of the other Sokenzane mods and uses Photon event 162. The hatch skips areas with gambling-room names it recognises. It hasn't been tested alongside REPOGambling yet.
 
 ## AI disclosure
 
