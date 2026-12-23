@@ -60,7 +60,7 @@ namespace CasinoHeist
             SpeakActions = f.Bind("Table", "SpeakActions", true, "Host sends accepted actions through avatar chat speech.");
             CameraKey = f.Bind("Table", "CameraKey", "V", new ConfigDescription("Switch between table and first-person view.", new AcceptableValueList<string>("V", "B", "N", "M", "C", "F4", "F5", "F12", "Home", "Insert")));
             TurnTimer = Number("Table", "TurnTimer", 20, 1, 300, "Seconds per hand before an automatic stand.");
-            CheatChance = Number("Dealer", "CheatChance", 10, 0, 100, "Chance in percent of trying to swap the hole card.");
+            CheatChance = Number("Dealer", "CheatChance", 5, 0, 100, "Chance in percent of trying to swap the hole card.");
             CheatTells = f.Bind("Dealer", "CheatTells", true, "Show and play clues when the dealer cheats.");
             DevMenuEnabled = f.Bind("Dev", "DevMenuEnabled", false, "Enable host test controls.");
             DevMenuKey = f.Bind("Dev", "DevMenuKey", "F11", KeyChoices.Describe("Toggle the test menu."));
