@@ -105,7 +105,7 @@ clients refresh the display with `CurrencyUI.instance.FetchCurrency()` after eac
 
 ### The crooked dealer (Sokenzane liked it)
 
-`CheatChance` (default 10 %): at the start of a round the host may let the dealer cheat. When he
+`CheatChance` (default 5 %): at the start of a round the host may let the dealer cheat. When he
 does, the dealer's hole card is swapped for a better one if that turns a loss into a win for the
 house. It's hidden, but there are tells: he glances to the side, a faint card-slide sound, and the
 card shown face-up had a tiny bent corner. Config `CheatTells` on/off, `CheatChance` 0 = always fair.
@@ -133,7 +133,7 @@ REPOGambling does something similar with forced win/loss chances, so players kno
 1. General: Enabled.
 2. Trapdoor: FixedSpot, HintCard, CoverObject (Rug / Box / None).
 3. Table: PlayerSeats (4, from 1 to 6), HandsPerShop (10), ConfirmTimeout (0, disabled), CameraKey (V), SpeakActions (on), TurnTimer (20 s).
-4. Dealer: CheatChance (10 %), CheatTells (on).
+4. Dealer: CheatChance (5 %), CheatTells (on).
 5. Dev: DevMenuEnabled, DevMenuKey (F11).
 6. Help includes ShowHowToPlay (FirstTimeEachSession, Always, Never) and HelpKey (H).
 
