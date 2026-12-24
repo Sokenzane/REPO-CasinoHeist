@@ -34,6 +34,8 @@ namespace CasinoHeist
         int sentRevision = -1, serial, oldSeat = -1, attempts;
         Vector3 destination;
         string prompt = "", tip = "";
+        float tipAt = -10;
+        readonly Hud hud = new Hud();
         View Table => Visit.Table;
         int Seat => Table.Find(Local);
         Vector3 Pos => PlayerAvatar.instance.transform.position;
@@ -273,7 +275,7 @@ namespace CasinoHeist
             if (!Host) Net.Request(Visit, m, arg, ++serial);
             else if (!Apply(Local, m, arg)) Tip(Lang.T("That move isn't available.", "Ce coup n'est pas possible."));
         }
-        internal void Tip(string text) { tip = text; tipUntil = Time.time + 2.6f; }
+        internal void Tip(string text) { tip = text; tipUntil = Time.time + 2.6f; tipAt = Time.unscaledTime; }
 
         Vector3 Exit => Visit.Hatch + new Vector3(.21f, .23f, -.33f);
         internal void Travel(bool toRoom, bool table = false)
@@ -350,7 +352,7 @@ namespace CasinoHeist
                 press = true;
             }
             set.Highlight(Seat, selected, Table);
-            prompt = Lang.T("Arrows", "Flèches") + "    [ " + Controls.Names[selected] + " ]    " + Lang.T("Enter / E", "Entrée / E");
+            prompt = Hud.Key(Lang.T("Arrows", "Flèches")) + Lang.T(" choose    ", " choisir    ") + Hud.Key(Lang.T("Enter", "Entrée")) + " " + Controls.Names[selected];
             if (!press) return;
             if (selected < Controls.Confirm && !Controls.Affordable(Table, Seat, selected))
             { Tip(selected == 4 ? Lang.T("The team has no money to bet.", "L'équipe n'a pas d'argent à miser.") : Lang.T("The team can't cover ", "L'équipe ne peut pas couvrir ") + Controls.Names[selected] + "."); return; }
@@ -360,6 +362,8 @@ namespace CasinoHeist
             else if (selected == Controls.Help) prompts.Guide = true;
             else Send((Move)((int)Move.Hit + selected - Controls.Hit));
         }
+
+        static string Press(string en, string fr) => Lang.T($"Press {Hud.Interact} " + en, $"Appuie sur {Hud.Interact} " + fr);
 
         void InputStep()
         {
@@ -408,22 +412,22 @@ namespace CasinoHeist
                 if (!Visit.Open && Aim(hatch + new Vector3(0, .08f, -.33f), .24f))
                 {
                     hold = SemiFunc.InputHold(InputKey.Interact) ? hold + Time.deltaTime : 0;
-                    prompt = Lang.T($"Hold E to lift the ring   {Mathf.Min(100, (int)(100 * hold))}%", $"Maintiens E pour soulever l'anneau   {Mathf.Min(100, (int)(100 * hold))} %");
+                    prompt = Lang.T($"Hold {Hud.Interact} to lift the ring", $"Maintiens {Hud.Interact} pour soulever l'anneau");
                     if (hold >= 1) { Send(Move.Open); hold = 0; }
                 }
                 else
                 {
                     hold = 0;
-                    if (Visit.Open && Aim(hatch, .61f)) { prompt = Lang.T("E   Climb down", "E   Descendre"); if (press) Travel(true); }
+                    if (Visit.Open && Aim(hatch, .61f)) { prompt = Press("to climb down", "pour descendre"); if (press) Travel(true); }
                     else if (!Visit.Pushed && Visit.Cover != Cover.None && Aim(hatch + Vector3.left * .49f, .41f))
-                    { prompt = Lang.T("E   Push aside", "E   Pousser"); if (press) Send(Move.PushCover); }
+                    { prompt = Press("to push it aside", "pour le pousser"); if (press) Send(Move.PushCover); }
                 }
                 return;
             }
             var b = Visit.Basement;
             if (Aim(b + Layout.Ladder + Vector3.up * 1.11f, .84f, 2.1f))
             {
-                prompt = Lang.T("E   Climb back up", "E   Remonter");
+                prompt = Press("to climb back up", "pour remonter");
                 if (press) Travel(false);
                 return;
             }
@@ -434,7 +438,7 @@ namespace CasinoHeist
                     if (Aim(Stool(i) + Vector3.up * .45f, .34f, 2.2f))
                     {
                         bool ok = Table.Seats[i].Owner == 0 && Table.CanBet;
-                        prompt = ok ? Lang.T("E   Sit at seat ", "E   S'asseoir à la place ") + (i + 1) : Lang.T("Seat unavailable", "Place indisponible");
+                        prompt = ok ? Press("to take seat ", "pour prendre la place ") + (i + 1) : Lang.T("Seat unavailable", "Place indisponible");
                         if (press && ok) Send(Move.Sit, i);
                         break;
                     }
@@ -443,7 +447,6 @@ namespace CasinoHeist
             float a = Layout.Angle(seat, Table.Seats.Length);
             var spot = b + Layout.Spot(a);
             var facing = Layout.Facing(a);
-            prompt = Lang.T("E   Leave seat", "E   Quitter la place");
             int digit = -1;
             for (int j = 0; kb != null && j < 5; j++)
                 if (kb[(Key)((int)Key.Digit1 + j)].wasPressedThisFrame) digit = j;
@@ -456,7 +459,7 @@ namespace CasinoHeist
                 bool confirm = kb != null && kb.enterKey.wasPressedThisFrame;
                 if (Table.Phase == Phase.Betting && (confirm || Aim(b + Layout.Deal, .195f, 3.2f)))
                 {
-                    prompt = Lang.T("E   Confirm bet", "E   Valider la mise");
+                    prompt = Press("to confirm your bet", "pour valider ta mise");
                     if (press || confirm)
                     {
                         int stake = Table.Seats[seat].Bet;
@@ -469,7 +472,7 @@ namespace CasinoHeist
                 {
                     if (!Aim(spot + facing * Layout.Chip(j, Table.Seats.Length, Table.ShowingFinal), .062f * Layout.ChipScale(Table.Seats.Length))) continue;
                     int chip = Blackjack.Chips[j];
-                    prompt = Lang.T("E   Bet ", "E   Miser ") + (chip < 0 ? Lang.T("all-in", "tapis") : "$" + chip + "K");
+                    prompt = Press("to bet ", "pour miser ") + (chip < 0 ? Lang.T("everything", "tout l'argent") : "$" + chip + "K");
                     if (press) Send(Move.Bet, chip);
                     return;
                 }
@@ -481,7 +484,8 @@ namespace CasinoHeist
                 {
                     if (!Aim(spot + facing * new Vector3((j - 1) * .148f, .017f, -.168f), .075f)) continue;
                     var action = (Move)((int)Move.Hit + j);
-                    prompt = "E   " + Controls.Names[Controls.Hit + j];
+                    prompt = Press(j == 0 ? "to hit" : j == 1 ? "to stand" : "to double",
+                        j == 0 ? "pour tirer une carte" : j == 1 ? "pour rester" : "pour doubler");
                     if (press) Send(action);
                     return;
                 }

@@ -1,6 +1,14 @@
 # Casino Heist changelog
 
-[1.2.2](#122) | [1.2.1](#121) | [1.2.0](#120) | [1.1.0](#110) | [1.0.0](#100)
+[1.2.3](#123) | [1.2.2](#122) | [1.2.1](#121) | [1.2.0](#120) | [1.1.0](#110) | [1.0.0](#100)
+
+## 1.2.3
+
+- New on-screen texts: the game's own font, no more boxes, and the keys in yellow.
+- Holding the key on the hatch ring fills a ring around the crosshair.
+- Your turn is announced in yellow and turns orange for the last five seconds.
+- Shorter How to play page. It and the warning before you lose a bet now darken the room behind them.
+- No network change: plays with 1.1.0 and later.
 
 ## 1.2.2
 
