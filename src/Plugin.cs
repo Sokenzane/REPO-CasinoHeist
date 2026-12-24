@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace CasinoHeist
 {
-    [BepInPlugin("Sokenzane.CasinoHeist", "CasinoHeist", "1.2.2")]
+    [BepInPlugin("Sokenzane.CasinoHeist", "CasinoHeist", "1.2.3")]
     public sealed class Plugin : BaseUnityPlugin
     {
         internal static ManualLogSource Log;

@@ -49,9 +49,9 @@ The guide opens the first time you sit after launching the game. Press Enter, E 
 <details>
 <summary>Reading the table, the dealer and his tricks</summary>
 
-The lower panel shows your options, your bet and the unreserved balance. Look above the cards for totals and results. A soft 7/17 counts the ace as 1 or 11. Only the visible dealer card counts before the reveal.
+The lines at the bottom show your options, your bet and the unreserved balance. Look above the cards for totals and results. A soft 7/17 counts the ace as 1 or 11. Only the visible dealer card counts before the reveal.
 
-After settlement, the cards and totals stay on the felt. The right panel lists the dealer's hand, each played seat's cards, total and net win or loss. Even if everyone leaves or picks new bets, those hands stay until the next deal. To start again, press 1 through 5 or pick a chip from the row over the action plates.
+After settlement, the cards and totals stay on the felt. The list on the right shows the dealer's hand, each played seat's cards, total and net win or loss. Even if everyone leaves or picks new bets, those hands stay until the next deal. To start again, press 1 through 5 or pick a chip from the row over the action plates.
 
 **Last five** shows the newest round first. S1 to S6 refer to stools, even if players move. BJ means blackjack and a dash means the seat sat out. The Team column shows the change in spendable shop money from that round alone. Everyone gets the same history, including late joiners. It resets at the next shop.
 

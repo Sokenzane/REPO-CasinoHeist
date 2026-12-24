@@ -115,41 +115,10 @@ namespace CasinoHeist
             Plugin.Log.LogInfo($"[dev] +${k}K, team now ${SemiFunc.StatGetRunCurrency()}K.");
             return $"+${k}K   {Lang.T("team", "équipe")} ${SemiFunc.StatGetRunCurrency()}K";
         }
-        static readonly Color Gold = new Color(1, .8f, .42f);
-        internal static void Panel(float x, float y, float w, float h)
-        {
-            var c = GUI.color;
-            GUI.color = new Color(.045f, .055f, .076f, .93f);
-            GUI.DrawTexture(new Rect(x, y, w, h), Texture2D.whiteTexture);
-            GUI.color = Gold;
-            GUI.DrawTexture(new Rect(x, y, w, 2), Texture2D.whiteTexture);
-            GUI.color = c;
-        }
-        internal static void Line(float x, float y, float w, string text, Color color, bool center = false)
-        {
-            var style = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = 15,
-                alignment = center ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft,
-                richText = false,
-                wordWrap = false,
-                clipping = TextClipping.Clip
-            };
-            style.normal.textColor = color;
-            GUI.Label(new Rect(x, y, w, 25), text, style);
-        }
+        // Travel fade only. The rest of the display is in TableView.cs.
         void OnGUI()
         {
             if (Visit == null || ending) return;
-            if (down && !DevMenu.Instance.IsOpen) TableOverlay();
-            string message = Time.time < tipUntil ? tip : prompt;
-            float mid = Screen.width * .5f;
-            if (message != "" && (!down || Seat < 0 || Time.time < tipUntil))
-            {
-                float y = Screen.height * (down ? .69f : .72f);
-                Panel(mid - 187, y, 374, 37);
-                Line(mid - 184, y + 6, 368, message, Gold, true);
-            }
             if (fade > 0)
             {
                 var c = GUI.color;

@@ -36,6 +36,11 @@ namespace CasinoHeist
         void OnDisable() => RestoreView();
         void LateUpdate()
         {
+            MoveView();
+            DrawHud();
+        }
+        void MoveView()
+        {
             if (Visit == null || !down || Seat < 0 || ending || !PlayerAvatar.instance || PlayerAvatar.instance.deadSet)
             {
                 blend = 0;
@@ -70,102 +75,106 @@ namespace CasinoHeist
             Outcome.Win => "GAGNÉ", Outcome.Lose => "PERDU", Outcome.Push => "ÉGALITÉ", Outcome.Bust => "SAUTÉ",
             Outcome.Blackjack => "BLACKJACK", Outcome.Left => "PARTI", _ => "-",
         };
-        static readonly Color Mint = new Color(.53f, .94f, .74f), Coral = new Color(1, .58f, .45f);
-        static Color Tone(long net) => net > 0 ? Mint : net < 0 ? Coral : Color.white;
+        static Color Tone(long net) => net > 0 ? Hud.Good : net < 0 ? Hud.Low : Hud.Ink;
+
+        void DrawHud()
+        {
+            if (Visit == null || ending || !PlayerAvatar.instance || Hud.MenuOpen || down && DevMenu.Instance.IsOpen) { hud.Hide(); return; }
+            hud.Begin(transform);
+            bool panel = down && Seat >= 0 && (prompts.Guide || prompts.Cost > 0);
+            if (panel) SeatPanel();
+            else
+            {
+                if (down) TableOverlay();
+                bool tipping = Time.time < tipUntil;
+                if (tipping) hud.Text(tip, 0, down && Seat >= 0 && overview ? -205 : Hud.First, Hud.Main, Hud.Low, Hud.Side.Center, 1 + .18f * Hud.Pop(tipAt));
+                else if (!down || Seat < 0 || !overview) hud.Prompt(prompt);
+                if (!down) hud.Ring(hold);
+            }
+            hud.End();
+        }
 
         // A seat column always means the same stool, even after its owner changes.
         void Ledger()
         {
             var s = Table;
             if (s.History.Count == 0) return;
+            const float w = 372, line = 25;
             bool final = s.ShowingFinal;
-            float w = Mathf.Clamp(Screen.width * .245f, 320, 416);
-            float line = Mathf.Clamp(Screen.height * .022f, 16, 24);
             int n = s.Seats.Length;
             int rows = 2 + s.History.Count + (final ? 3 + s.Seats.Count(h => h.FinalBet > 0) : 0);
-            float height = rows * line + 14;
-            float x = Screen.width - w - 12;
-            float y = Mathf.Max(6, Mathf.Min(Screen.height * .19f, Screen.height * .83f - height));
-            Panel(x, y, w, height);
-            used.Add(new Rect(x, y, w, height));
-            y += 7;
-            var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, richText = false, wordWrap = false, clipping = TextClipping.Clip, padding = new RectOffset() };
-            void Cell(float left, float width, string value, Color color, bool bold = false)
+            float x = Hud.HalfWidth - w - 28;
+            float y = 322;
+            used.Add(new Rect(x, y - rows * line + line / 2, w, rows * line));
+            void Cell(float left, float width, string value, Color color, Hud.Side side = Hud.Side.Left)
             {
-                style.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
-                style.fontSize = Mathf.RoundToInt(line * .73f);
-                float natural = style.CalcSize(new GUIContent(value)).x;
-                if (natural > width) style.fontSize = Mathf.Max(8, Mathf.FloorToInt(style.fontSize * width / natural));
-                style.normal.textColor = color;
-                GUI.Label(new Rect(x + left, y, width, line), value, style);
+                float natural = hud.Width(value, 22);
+                hud.Text(value, x + left + (side == Hud.Side.Right ? width : 0), y, natural > width ? Mathf.Max(13, 22 * width / natural) : 22, color, side);
             }
             if (final)
             {
-                Cell(10, w - 20, Lang.T("ROUND ", "MANCHE ") + s.Round + Lang.T("    /    FINAL HANDS", "    /    MAINS FINALES"), Gold, true);
-                y += line;
-                Cell(10, w - 20, Lang.T("Dealer    ", "Croupier    ") + Faces(s.Dealer) + "    /    " + Blackjack.Total(s.Dealer), Color.white, true);
-                y += line;
+                Cell(0, w, Lang.T("Round ", "Manche ") + s.Round, Hud.Dim);
+                y -= line;
+                Cell(0, w, Lang.T("Dealer", "Croupier"), Hud.Ink);
+                Cell(76, 180, Faces(s.Dealer), Hud.Ink);
+                Cell(w - 110, 110, Blackjack.Total(s.Dealer), Hud.Ink, Hud.Side.Right);
+                y -= line;
                 for (int i = 0; i < n; i++)
                 {
                     var h = s.Seats[i];
                     if (h.FinalBet == 0) continue;
-                    Cell(10, w * .55f - 14, $"{Lang.T("S", "P")}{i + 1}    " + Faces(h.Cards) + "   /   " + Blackjack.Total(h.Cards), Color.white);
-                    Cell(w * .55f, w * .45f - 7, Result(h), Tone((long)h.Paid - h.Stake), true);
-                    y += line;
+                    Cell(0, 72, Lang.T("Seat ", "Place ") + (i + 1), Hud.Ink);
+                    Cell(76, 180, Faces(h.Cards) + "   " + Blackjack.Total(h.Cards), Hud.Ink);
+                    Cell(w - 110, 110, Result(h), Tone((long)h.Paid - h.Stake), Hud.Side.Right);
+                    y -= line;
                 }
-                y += line;
+                y -= line;
             }
-            Cell(10, w - 20, Lang.T("LAST FIVE    /    BY SEAT", "CINQ DERNIÈRES    /    PAR PLACE"), Gold, true);
-            y += line;
             float col = (w - 108) / n;
-            Cell(10, 34, Lang.T("Rnd", "Man."), Gold);
-            for (int i = 0; i < n; i++) Cell(43 + i * col, col, Lang.T("S", "P") + (i + 1), Gold);
-            Cell(w - 64, 60, Lang.T("Team", "Équipe"), Gold);
+            Cell(0, w, Lang.T("Last rounds", "Dernières manches"), Hud.Dim);
+            y -= line;
+            for (int i = 0; i < n; i++) Cell(43 + i * col, col, Lang.T("Seat ", "Pl. ") + (i + 1), Hud.Dim);
+            Cell(w - 64, 64, Lang.T("Team", "Équipe"), Hud.Dim, Hud.Side.Right);
             foreach (var row in s.History)
             {
-                y += line;
-                Cell(10, 32, "#" + row.Round, Color.white);
+                y -= line;
+                Cell(0, 38, "#" + row.Round, Hud.Dim);
                 for (int i = 0; i < n; i++)
                 {
                     var result = row.Results[i];
-                    var color = result == Outcome.Empty ? Color.gray : result == Outcome.Push ? Color.white :
-                        result == Outcome.Lose || result == Outcome.Bust || result == Outcome.Left ? Coral : Mint;
-                    Cell(43 + i * col, col - 2, ShortResult[(int)result], color);
+                    var color = result == Outcome.Empty ? Hud.Dim : result == Outcome.Push ? Hud.Ink :
+                        result == Outcome.Lose || result == Outcome.Bust || result == Outcome.Left ? Hud.Low : Hud.Good;
+                    Cell(43 + i * col, col - 4, ShortResult[(int)result], color);
                 }
-                Cell(w - 64, 60, RoundSummary.Cash(row.TeamNet), Tone(row.TeamNet), true);
+                Cell(w - 64, 64, RoundSummary.Cash(row.TeamNet), Tone(row.TeamNet), Hud.Side.Right);
             }
         }
 
         readonly List<Rect> used = new List<Rect>();
-        GUIStyle floating;
-        void FloatLabel(Camera cam, Vector3 position, string text, Color color, int size)
+        const float Floor = -368;   // table labels stay above the status lines
+
+        void FloatLabel(Camera cam, Vector3 position, string text, Color color, float size)
         {
             Vector3 p = cam.WorldToViewportPoint(position);
             if (p.z <= 0 || p.x < 0 || p.x > 1 || p.y < 0 || p.y > 1) return;
-            floating ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, richText = false };
-            floating.fontSize = size;
-            Vector2 bounds = floating.CalcSize(new GUIContent(text)) + new Vector2(12, 4);
-            var r = new Rect(Screen.width * p.x - bounds.x / 2, Screen.height * (1 - p.y) - bounds.y / 2, bounds.x, bounds.y);
-            r.x = Mathf.Clamp(r.x, 0, Screen.width - r.width);
-            r.y = Mathf.Min(r.y, Screen.height * .84f - r.height);
+            float half = Hud.HalfWidth;
+            string[] rows = text.Split('\n');
+            float w = rows.Max(t => hud.Width(t, size)) + 10, h = rows.Length * size;
+            var r = new Rect((p.x * 2 - 1) * half - w / 2, (p.y - .5f) * 1080 - h / 2, w, h);
+            r.x = Mathf.Clamp(r.x, -half, half - w);
+            r.y = Mathf.Max(r.y, Floor);
             for (int i = 0; i < used.Count; i++)
             {
                 if (!used[i].Overlaps(r)) continue;
-                if (i == 0 && Table.History.Count > 0 && used[i].x > r.width + 4)
-                    r.x = used[i].x - r.width - 4;
-                else r.y = used[i].y - r.height - 2;
+                if (i == 0 && Table.History.Count > 0 && used[i].x - w - 4 > -half)
+                    r.x = used[i].x - w - 4;
+                else r.y = used[i].yMax + 2;
                 i = -1;
             }
-            if (r.y < 0) return;
+            if (r.yMax > 540) return;
             used.Add(r);
-            var old = GUI.color;
-            GUI.color = new Color(.025f, .03f, .043f, .84f);
-            GUI.DrawTexture(r, Texture2D.whiteTexture);
-            GUI.color = old;
-            floating.normal.textColor = Color.black;
-            GUI.Label(new Rect(r.x + 1, r.y + 2, r.width, r.height), text, floating);
-            floating.normal.textColor = color;
-            GUI.Label(r, text, floating);
+            for (int i = 0; i < rows.Length; i++)
+                hud.Text(rows[i], r.center.x, r.yMax - (i + .5f) * size, size, color);
         }
         void Scores()
         {
@@ -173,13 +182,13 @@ namespace CasinoHeist
             if (!cam) return;
             used.Clear();
             Ledger();
-            int size = Mathf.Clamp(Screen.height / 46, 16, 30);
+            const float size = Hud.Main;
             var s = Table;
             if (s.Dealer.Count > 0)
             {
                 int score = Blackjack.Score(s.Dealer);
-                string suffix = score > 21 ? Lang.T("  BUST", "  SAUTÉ") : score == 21 && s.Dealer.Count == 2 ? "  BLACKJACK" : "";
-                FloatLabel(cam, Visit.Basement + new Vector3(0, 1.05f, .283f), Lang.T("Dealer  ", "Croupier  ") + Blackjack.Total(s.Dealer) + suffix, Gold, size);
+                string suffix = score > 21 ? Lang.T("  bust", "  sauté") : score == 21 && s.Dealer.Count == 2 ? "  blackjack" : "";
+                FloatLabel(cam, Visit.Basement + new Vector3(0, 1.05f, .283f), Lang.T("Dealer  ", "Croupier  ") + Blackjack.Total(s.Dealer) + suffix, Hud.Ink, size);
             }
             for (int i = 0; i < s.Seats.Length; i++)
             {
@@ -198,91 +207,94 @@ namespace CasinoHeist
                         if (!available.Contains(action)) continue;
                         var offset = new Vector3((action - Controls.Stand) * .148f, .023f, -.49f);
                         FloatLabel(cam, point + Layout.Facing(a) * offset, Controls.Names[action],
-                            selected == action ? Gold : Color.white, size - 2);
+                            selected == action ? Hud.Yellow : Hud.Ink, size - 2);
                     }
                 }
                 if (h.Cards.Count > 0)
                 {
                     string label = Blackjack.Total(h.Cards);
                     if (s.ShowingFinal) label += "\n" + Result(h);
-                    else if (h.Score > 21) label += Lang.T("  BUST", "  SAUTÉ");
-                    else if (h.Natural) label += "  BLACKJACK";
-                    FloatLabel(cam, point + Layout.Facing(a) * new Vector3(0, .18f, .222f), label, h.Score > 21 ? new Color(1, .48f, .36f) : i == s.Turn ? Gold : Color.white, size);
+                    else if (h.Score > 21) label += Lang.T("  bust", "  sauté");
+                    else if (h.Natural) label += "  blackjack";
+                    FloatLabel(cam, point + Layout.Facing(a) * new Vector3(0, .18f, .222f), label, h.Score > 21 ? Hud.Low : i == s.Turn ? Hud.Yellow : Hud.Ink, size);
                 }
-                if (h.Bet > 0) FloatLabel(cam, point + Vector3.up * .085f, "$" + h.Bet + "K" + (s.Phase == Phase.Betting && h.Confirmed ? Lang.T(" READY", " PRÊT") : ""), Gold, size - 3);
+                if (h.Bet > 0) FloatLabel(cam, point + Vector3.up * .085f, "$" + h.Bet + "K" + (s.Phase == Phase.Betting && h.Confirmed ? Lang.T(" ready", " prêt") : ""), Hud.Ink, size - 4);
             }
         }
+        /// <summary>How to play, or the warning before a bet is lost, over the darkened room.</summary>
         void SeatPanel()
         {
-            bool guide = prompts.Guide;
-            float w = Mathf.Min(Screen.width - 16, guide ? 530 : 440);
-            float h = guide ? 301 : 105;
-            float x = (Screen.width - w) / 2, y = (Screen.height - h) / 2;
-            Panel(x, y, w, h);
-            void Row(float offset, string text, Color color) => Line(x + 10, y + offset, w - 20, text, color, true);
-            if (!guide)
+            string enter = Hud.Key(Lang.T("Enter", "Entrée")), escape = Hud.Key(Lang.T("Esc", "Échap"));
+            if (!prompts.Guide)
             {
-                Row(8, Lang.T($"Leave the table? Your ${prompts.Cost}K bet is lost.", $"Quitter la table ? Ta mise de ${prompts.Cost}K est perdue."), Coral);
-                Row(38, Lang.T("Choose Leave again or press Enter within 4 seconds.", "Choisis Partir à nouveau ou Entrée sous 4 secondes."), Gold);
-                Row(66, Lang.T("Esc, another action or waiting cancels.", "Échap, une autre action ou l'attente annule."), Color.white);
+                hud.Veil(new Color(0, 0, 0, .55f));
+                hud.Text(Lang.T($"Leave the table and lose your ${prompts.Cost}K bet?", $"Quitter la table et perdre ta mise de ${prompts.Cost}K ?"), 0, 20, 34, Hud.Low);
+                hud.Text(Lang.T($"{enter} leave    {escape} stay", $"{enter} partir    {escape} rester"), 0, -20, Hud.Main, Hud.Ink);
                 return;
             }
-            Row(9, Lang.T("BUST STOP     /     HOW TO PLAY", "BUST STOP     /     COMMENT JOUER"), Gold);
-            Row(42, Lang.T("Follow the ace to the hatch. Hold E to open it.", "Suis l'as jusqu'à la trappe. Maintiens E pour l'ouvrir."), Color.white);
-            Row(67, Lang.T("Press E to climb down, then E at a free stool.", "E pour descendre, puis E sur un tabouret libre."), Color.white);
-            Row(100, Lang.T("You bet the team's shop money. The dealer may cheat.", "Tu mises l'argent de l'équipe. Le croupier peut tricher."), Gold);
-            Row(127, Lang.T("Choose a chip with 1-5, then CONFIRM with Enter.", "Choisis un jeton avec 1-5, puis VALIDER avec Entrée."), Color.white);
-            Row(152, Lang.T("Get closer to 21 than the dealer without going over.", "Approche-toi plus de 21 que le croupier sans dépasser."), Color.white);
-            Row(177, Lang.T("1  HIT draws a card.    2  STAND keeps your total.", "1  CARTE : en tirer une.    2  RESTER : garder ton total."), Color.white);
-            Row(202, Lang.T("3  DOUBLE bets again and draws one last card.", "3  DOUBLER : remiser et tirer une dernière carte."), Color.white);
-            Row(235, Lang.T("Arrows + Enter/E select    /    ", "Flèches + Entrée/E : choisir    /    ") + ModConfig.CameraKey.Value + Lang.T(" changes view", " : change la vue"), Gold);
-            Row(263, Lang.T("Enter, E or Esc closes    /    ", "Entrée, E ou Échap : fermer    /    ") + ModConfig.HelpKey.Value + Lang.T(" reopens", " : rouvrir"), Gold);
+            hud.Veil(new Color(0, 0, 0, .72f));
+            float y = 196;
+            void Row(string text, float gap, Color color, float size = 26) { hud.Text(text, 0, y, size, color); y -= gap; }
+            string One(int i) => Hud.Key(i.ToString());
+            Row(Lang.T("How to play", "Comment jouer"), 58, Hud.Ink, 44);
+            Row(Lang.T("Get closer to 21 than the dealer without going over.", "Approche-toi plus de 21 que le croupier, sans dépasser."), 32, Hud.Ink);
+            Row(Lang.T("You bet the team's shop money, and the dealer may cheat.", "Tu mises l'argent de l'équipe, et le croupier peut tricher."), 54, Hud.Low);
+            Row(Lang.T($"{One(1)} to {One(5)} pick a chip, then {enter} to confirm your bet", $"{One(1)} à {One(5)} pour choisir un jeton, puis {enter} pour valider ta mise"), 32, Hud.Ink);
+            Row(Lang.T($"{One(1)} hit: draw a card", $"{One(1)} carte : en tirer une"), 32, Hud.Ink);
+            Row(Lang.T($"{One(2)} stand: keep your total", $"{One(2)} rester : garder ton total"), 32, Hud.Ink);
+            Row(Lang.T($"{One(3)} double: bet again and draw one last card", $"{One(3)} doubler : remiser et tirer une dernière carte"), 54, Hud.Ink);
+            string help = Hud.Key(ModConfig.HelpKey.Value);
+            Row(Lang.T($"{enter} close    {help} open this again", $"{enter} fermer    {help} revoir cette aide"), 32, Hud.Ink, Hud.Small);
         }
 
         void TableOverlay()
         {
-            if (Event.current.type != EventType.Repaint) return;
             Scores();
             int me = Seat;
             var s = Table;
             var mine = me < 0 ? null : s.Seats[me];
-            bool betting = s.Phase == Phase.Betting;
+            bool betting = s.Phase == Phase.Betting, urgent = false;
             int free = s.Money - (betting ? s.Seats.Sum(h => h.Bet) : 0);
-            string title = s.Phase.ToString().ToUpperInvariant();
-            string keys = "";
+            string title = "", keys = "";
+            var tone = Hud.Ink;
+            if (s.Phase == Phase.Dealing) title = Lang.T("Dealing", "Distribution");
+            if (s.Phase == Phase.Reveal || s.Phase == Phase.Dealer) title = Lang.T("Dealer's turn", "Au croupier");
             if (betting)
             {
-                title = s.Left == 0 ? Lang.T("TABLE CLOSED", "TABLE FERMÉE") : $"{Lang.T("READY", "PRÊTS")}   {s.Seats.Count(h => h.Confirmed)} / {s.Seats.Count(h => h.Owner != 0)}";
-                if (s.Seconds > 0) title += "     AFK " + Mathf.CeilToInt(s.Seconds) + "s";
+                title = s.Left == 0 ? Lang.T("Table closed", "Table fermée") : $"{Lang.T("Ready", "Prêts")} {s.Seats.Count(h => h.Confirmed)} / {s.Seats.Count(h => h.Owner != 0)}";
+                if (s.Seconds > 0) { title += "    " + Mathf.CeilToInt(s.Seconds) + " s"; urgent = s.Seconds <= 5; }
                 if (s.Left != 0 && mine != null)
-                    keys = mine.Confirmed ? Lang.T("Bet locked   /   Waiting for players", "Mise verrouillée   /   En attente des joueurs") : Lang.T("1-5   $1K / $2K / $5K / $10K / All-in", "1-5   $1K / $2K / $5K / $10K / Tapis") + (overview ? Lang.T("      Arrows   Select", "      Flèches   Choisir") : Lang.T("      Enter   Confirm", "      Entrée   Valider"));
+                    keys = mine.Confirmed ? Lang.T("Bet locked, waiting for the others", "Mise verrouillée, on attend les autres") :
+                        $"{Hud.Key("1")} $1K  {Hud.Key("2")} $2K  {Hud.Key("3")} $5K  {Hud.Key("4")} $10K  {Hud.Key("5")} " + Lang.T("all-in", "tapis") +
+                        (overview ? "" : "  " + Hud.Key(Lang.T("Enter", "Entrée")) + Lang.T(" confirm", " valider"));
             }
             if (s.Turn >= 0)
             {
+                bool my = me == s.Turn;
                 var player = Avatar(s.Seats[s.Turn].Owner);
-                title = (me == s.Turn ? Lang.T("YOUR TURN", "À TOI") : player ? player.playerName + Lang.T(" plays", " joue") : Lang.T("Seat ", "Place ") + (s.Turn + 1)) + "    " + Mathf.CeilToInt(s.Seconds) + "s";
-                if (me == s.Turn) keys = Lang.T("1   Hit      2   Stand", "1   Carte      2   Rester") + (!mine.AllIn && mine.Cards.Count == 2 && s.Money >= mine.Bet ? Lang.T("      3   Double", "      3   Doubler") : "");
+                title = (my ? Lang.T("Your turn", "À toi") : player ? Hud.Plain(player.playerName) + Lang.T(" plays", " joue") : Lang.T("Seat ", "Place ") + (s.Turn + 1)) + "    " + Mathf.CeilToInt(s.Seconds) + " s";
+                urgent = my && s.Seconds <= 5;
+                if (my)
+                {
+                    tone = Hud.Yellow;
+                    keys = $"{Hud.Key("1")} " + Lang.T("hit", "carte") + $"  {Hud.Key("2")} " + Lang.T("stand", "rester") +
+                        (!mine.AllIn && mine.Cards.Count == 2 && s.Money >= mine.Bet ? $"  {Hud.Key("3")} " + Lang.T("double", "doubler") : "");
+                }
             }
             if (s.Phase == Phase.Results)
             {
-                title = Lang.T("ROUND ", "MANCHE ") + s.Round + "    " + RoundSummary.Cash(s.History[0].TeamNet) + Lang.T(" team", " équipe");
-                if (s.Left == 0) title += Lang.T("   CLOSED", "   FERMÉE");
-                else if (mine != null) keys = Lang.T("1-5   Pick a chip for the next round", "1-5   Choisis un jeton pour la prochaine manche");
+                long net = s.History[0].TeamNet;
+                title = Lang.T("Round ", "Manche ") + s.Round + "    " + RoundSummary.Cash(net) + Lang.T(" for the team", " pour l'équipe");
+                tone = Tone(net);
+                if (s.Left == 0) title += Lang.T("    Table closed", "    Table fermée");
+                else if (mine != null) keys = Lang.T($"{Hud.Key("1")} to {Hud.Key("5")} pick a chip for the next round", $"{Hud.Key("1")} à {Hud.Key("5")} pour choisir un jeton et rejouer");
             }
-            float w = Mathf.Min(660, Screen.width * .95f), x = (Screen.width - w) / 2;
-            float y = Screen.height * .856f;
-            float height = me < 0 ? 38 : keys == "" ? 62 : 86;
-            y = Mathf.Min(y, Screen.height - height - 6);
-            Panel(x, y, w, height);
-            Line(x + 15, y + 6, w * .42f, title, Gold);
-            string balance = (mine != null && s.Phase != Phase.Results ? Lang.T("Bet $", "Mise $") + mine.Bet + "K      " : "") + Lang.T("Free $", "Libre $") + Mathf.Max(0, free) + "K     " + (s.Left < 0 ? Lang.T("Unlimited", "Illimité") : s.Left + Lang.T(" rounds left", " manches restantes")) + (s.Half ? Lang.T("   +$500 held", "   +$500 en attente") : "");
-            Line(x + w * .42f, y + 6, w * .57f, balance, Color.white, true);
+            float y = me < 0 ? -446 : keys == "" ? -418 : -390;
+            hud.Text(title, 0, y, Hud.Main, urgent ? Hud.Low : tone);
+            string balance = (mine != null && s.Phase != Phase.Results ? Lang.T("Bet $", "Mise $") + mine.Bet + "K    " : "") + Lang.T("Free $", "Libre $") + Mathf.Max(0, free) + "K" +
+                (s.Left < 0 ? "" : "    " + s.Left + Lang.T(" rounds left", " manches restantes")) + (s.Half ? Lang.T("    +$500 held", "    +$500 en attente") : "");
+            hud.Text(balance, 0, y - 28, Hud.Small, Hud.Ink);
             if (me < 0) return;
-            if (prompts.Guide || prompts.Cost > 0)
-            {
-                SeatPanel();
-                return;
-            }
             bool sideCaption = me == s.Turn && s.Phase == Phase.Playing && selected >= Controls.Hit &&
                 selected <= Controls.Double && Mathf.Abs(Layout.Angle(me, s.Seats.Length)) > .6f;
             if (overview && !sideCaption && selected >= 0 && set != null && set.HasHighlight)
@@ -291,14 +303,13 @@ namespace CasinoHeist
                 if (cam)
                 {
                     var p = cam.WorldToViewportPoint(set.HighlightPoint);
-                    float left = Mathf.Clamp(p.x * Screen.width - 52, 0, Screen.width - 104);
-                    float top = Mathf.Clamp((1 - p.y) * Screen.height - 43, 0, y - 32);
-                    Panel(left, top, 104, 28);
-                    Line(left, top + 1, 104, Controls.Names[selected], Gold, true);
+                    float left = Mathf.Clamp((p.x * 2 - 1) * Hud.HalfWidth, 60 - Hud.HalfWidth, Hud.HalfWidth - 60);
+                    hud.Text(Controls.Names[selected], left, Mathf.Clamp((p.y - .5f) * 1080 + 29, Floor + 14, 520), Hud.Small, Hud.Yellow);
                 }
             }
-            if (keys != "") Line(x, y + 30, w, keys, Color.white, true);
-            Line(x, y + height - 29, w, ModConfig.CameraKey.Value + (overview ? Lang.T("   First person", "   1re personne") : Lang.T("   Table view", "   Vue table")) + "     " + ModConfig.HelpKey.Value + Lang.T("   Help     ", "   Aide     ") + prompt, Gold, true);
+            if (keys != "") hud.Text(keys, 0, y - 56, Hud.Small, Hud.Ink);
+            hud.Text((overview ? prompt : Hud.Interact + Lang.T(" leave", " partir")) + "    " + Hud.Key(ModConfig.CameraKey.Value) + (overview ? Lang.T(" first person", " 1re personne") : Lang.T(" table view", " vue table")) +
+                "    " + Hud.Key(ModConfig.HelpKey.Value) + Lang.T(" help", " aide"), 0, keys == "" ? y - 56 : y - 84, Hud.Note, Hud.Dim);
         }
     }
 }
