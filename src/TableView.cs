@@ -79,7 +79,7 @@ namespace CasinoHeist
 
         void DrawHud()
         {
-            if (Visit == null || ending || !PlayerAvatar.instance || Hud.MenuOpen || down && DevMenu.Instance.IsOpen) { hud.Hide(); return; }
+            if (Visit == null || ending || !PlayerAvatar.instance || Hud.MenuOpen || down && DevCommand.MenuOpen) { hud.Hide(); return; }
             hud.Begin(transform);
             bool panel = down && Seat >= 0 && (prompts.Guide || prompts.Cost > 0);
             if (panel) SeatPanel();

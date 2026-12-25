@@ -369,7 +369,7 @@ namespace CasinoHeist
         {
             prompt = "";
             var cam = Camera.main;
-            if (!cam || (ChatManager.instance && ChatManager.instance.chatActive) || DevMenu.Instance.IsOpen || PlayerAvatar.instance.isDisabled || PlayerAvatar.instance.deadSet ||
+            if (!cam || (ChatManager.instance && ChatManager.instance.chatActive) || DevCommand.MenuOpen || PlayerAvatar.instance.isDisabled || PlayerAvatar.instance.deadSet ||
                 Time.timeScale == 0 || PlayerAvatar.instance.tumble && PlayerAvatar.instance.tumble.isTumbling)
             { hold = 0; return; }
             var kb = Keyboard.current;

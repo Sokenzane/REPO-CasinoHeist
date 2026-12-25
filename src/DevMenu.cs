@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 
 namespace CasinoHeist
 {
-    internal sealed class DevMenu : MonoBehaviour
+    internal sealed partial class DevMenu : MonoBehaviour
     {
         internal static DevMenu Instance { get; private set; }
         public bool IsOpen { get; set; }
@@ -39,7 +39,7 @@ namespace CasinoHeist
             "Go to hatch","Go to table","Open hatch","Re-roll hatch",
             "Force next card","Force next cheat attempt",
             "Reset round limit","Print shoe to log","Force deal (confirmed only)"};
-        static readonly Color Accent = new Color(.37f, .83f, .65f); // table felt
+        internal static readonly Color Accent = new Color(.37f, .83f, .65f); // table felt
         void OnGUI()
         {
             if (!IsOpen || Event.current.type != EventType.Repaint) return;
@@ -53,6 +53,17 @@ namespace CasinoHeist
 
     internal sealed partial class Casino
     {
+        /// <summary>In a shop with the basement set up.</summary>
+        internal bool TableReady => Shop && Game != null && Visit != null && !ending;
+
+        /// <summary>Dev: the table keeps the team's money while it runs, so extra money goes through it.</summary>
+        internal bool GrantAtTable(int k)
+        {
+            if (!Host || !TableReady) return false;
+            Game.Grant(k);
+            return true;
+        }
+
         internal string DebugAction(int i, int card)
         {
             if (!Host) return Lang.T("Host only.", "Hôte seulement.");
@@ -63,7 +74,7 @@ namespace CasinoHeist
                 case 2: return GiveMoney(10);
                 case 3: return GiveMoney(100);
             }
-            if (!Shop || Game == null || Visit == null || ending) return Lang.T("Wait for a shop and a clear spot.", "Attends un magasin et un endroit dégagé.");
+            if (!TableReady) return Lang.T("Wait for a shop and a clear spot.", "Attends un magasin et un endroit dégagé.");
             switch (i)
             {
                 case 4: Travel(false); break;
@@ -106,8 +117,7 @@ namespace CasinoHeist
         string GiveMoney(int k)
         {
             if (!RunManager.instance || !StatsManager.instance || !PunManager.instance) return Lang.T("No run loaded.", "Aucune partie chargée.");
-            if (Shop && Game != null && Visit != null && !ending) Game.Grant(k);
-            else
+            if (!GrantAtTable(k))
             {
                 SemiFunc.StatSetRunCurrency(SemiFunc.StatGetRunCurrency() + k);
                 Refresh();

@@ -125,7 +125,7 @@ The mod's texts come in English and French. Set `Language` in the "General" sect
 <details>
 <summary>Developer menu (off by default)</summary>
 
-Enable `DevMenuEnabled` and press F11 as host. The first commands work anywhere in a run: end the level and go straight to the shop, or give the team $1K, $10K or $100K. The table commands need the shop. The optional Sokenzane Dev Hub lists the menu under F9. Use Up and Down to select, Left and Right to choose a card, and Enter to run a command.
+Enable `DevMenuEnabled` and press F11 as host. The first commands work anywhere in a run: end the level and go straight to the shop, or give the team $1K, $10K or $100K. The table commands need the shop. With the optional [Sokenzane Mods Dev Menu](https://thunderstore.io/c/repo/p/Sokenzane/Sokenzane_Mods_Dev_Menu/) (**F9**), they are in its menu. Use Up and Down to select, Left and Right to choose a card, and Enter to run a command.
 
 You can go to the hatch or table, open or move the hatch, force the next draw, force a cheat attempt, deal confirmed hands, reset the round limit or print the shoe to the BepInEx log. Force deal and the optional timeout both skip unconfirmed bets. Money changes affect your run.
 
