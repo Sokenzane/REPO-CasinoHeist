@@ -4,9 +4,11 @@
 
 # Casino Heist
 
-Somewhere in the shop, an ace of spades points to a trapdoor. Downstairs at **BUST STOP**, an old dealer in a green visor has a blackjack table and four empty stools.
+**Adds a secret blackjack table under the shop. You're betting the whole team's money, and the dealer sometimes cheats.**
 
-**You bet the team's shop money.** Ask your crew before you go all-in. Everyone needs the mod to see the room and play.
+Somewhere in the shop, an ace of spades points to a trapdoor. Downstairs at **BUST STOP**, an old dealer in a green visor keeps four empty stools.
+
+Ask your crew before you go all-in. **Everyone needs the mod** to see the room and play.
 
 ## How to play
 
