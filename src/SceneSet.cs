@@ -217,6 +217,21 @@ namespace CasinoHeist
             if (AudioManager.instance && AudioManager.instance.SoundMasterGroup) source.outputAudioMixerGroup = AudioManager.instance.SoundMasterGroup; // follows the game's volume settings
             return source;
         }
+        // The game's sliders start at 75%, which takes 3 dB off twice (effects, then master). This gives them back.
+        const float Boost = 1.99f;
+
+        /// <summary>Louder samples. Peaks above 0.7 are rounded off instead of clipped.</summary>
+        static float[] Loud(float[] samples, float boost)
+        {
+            var louder = new float[samples.Length];
+            for (int i = 0; i < louder.Length; i++)
+            {
+                float x = samples[i] * boost, size = System.Math.Abs(x);
+                louder[i] = size <= .7f ? x : System.Math.Sign(x) * (.7f + .3f * (float)System.Math.Tanh((size - .7f) / .3f));
+            }
+            return louder;
+        }
+
         static AudioClip Clip(int kind, float seconds)
         {
             const int hz = 22050;
@@ -249,7 +264,7 @@ namespace CasinoHeist
                     Mathf.Sin(k * 15.708f) * (.23f * Mathf.Sin(r) + .14f * Mathf.Sin(r * 2.03f) + noise * .09f) * (1 - t / seconds);
             }
             var clip = AudioClip.Create("CasinoHeist", samples.Length, 1, hz, false);
-            clip.SetData(samples, 0);
+            clip.SetData(Loud(samples, Boost), 0);
             return clip;
         }
         TextMeshPro Text(Transform parent, string label, Vector3 pos, float size, Color color)
