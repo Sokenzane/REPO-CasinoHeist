@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace CasinoHeist
 {
-    internal enum Move { Open, Sit, Leave, Bet, Confirm, Hit, Stand, Double, PushCover }
+    internal enum Move { Open, Sit, Leave, Bet, Confirm, Hit, Stand, Double, PushCover, Accuse }
     internal enum Phase { Betting, Dealing, Playing, Reveal, Dealer, Results }
 
     internal enum Outcome : byte { Empty, Win, Lose, Push, Bust, Blackjack, Left }
@@ -54,6 +54,15 @@ namespace CasinoHeist
         public int Turn = -1, Left, Money, Round, Revision;
         public float Seconds;
         public bool Tell, Half;
+        // Diversion: the dealer pointed behind the players this round (a real swap or a bluff).
+        // Window: a seated bettor may accuse him. Accuser is a seat number plus one.
+        // Verdict: 0 none, 1 caught cheating, 2 he was clean. Bonus is what the team got (+) or paid (-).
+        public bool Diverted, Window;
+        public int Accuser, Bonus;
+        public byte Verdict;
+        public const float AccuseAfterResults = 5;
+        public bool CanAccuse(int seat) => Window && Accuser == 0 && seat >= 0 && seat < Seats.Length &&
+            Seats[seat].Owner != 0 && Seats[seat].Stake > 0 && !Seats[seat].Forfeited;
         public int LeaveCost(int seat) => seat >= 0 && Phase != Phase.Results && Seats[seat].Confirmed ? Seats[seat].Bet : 0;
         public int Find(int actor) => Array.FindIndex(Seats, h => h.Owner == actor);
     }
@@ -80,16 +89,22 @@ namespace CasinoHeist
         readonly Random rng;
         readonly Func<int> read;
         readonly Action<int> write;
-        readonly int betTime, turnTime, limit, chance;
-        readonly bool tells;
-        public bool ForceCheat;
+        readonly int betTime, turnTime, limit, chance, bluff, reward, fine;
+        readonly bool tells, accusations;
+        public bool ForceCheat, ForceBluff;
+        // Real swap this round, and the dealer line he would have played without it.
+        bool real;
+        List<int> honest;
+        bool halfBefore;
+        /// <summary>Caught cheating: he plays straight for the rest of the visit.</summary>
+        public bool Caught { get; private set; }
         public int Forced = -1;
         public readonly List<int> Shoe = new List<int>();
         readonly List<int> house = new List<int>();
         readonly Queue<int> order = new Queue<int>();
         bool crooked;
         public Blackjack(int seats, int rounds, int betting, int turn, int cheat, bool show,
-            Func<int> balance, Action<int> set, Random random)
+            Func<int> balance, Action<int> set, Random random, int bluffs = 0, bool accuse = false, int bonus = 1, int penalty = 1)
         {
             State = new View
             {
@@ -104,6 +119,10 @@ namespace CasinoHeist
             turnTime = turn;
             chance = cheat;
             tells = show;
+            bluff = bluffs;
+            accusations = accuse;
+            reward = bonus;
+            fine = penalty;
             rng = random;
             Shuffle();
         }
@@ -195,6 +214,14 @@ namespace CasinoHeist
                 Vacate(index);
                 return true;
             }
+            if (move == Move.Accuse)
+            {
+                if (!accusations || !s.CanAccuse(index)) return false;
+                s.Accuser = index + 1;
+                s.Window = false;
+                if (s.Phase == Phase.Results) Resolve();
+                return true;
+            }
             if (s.CanBet)
             {
                 if (betting && h.Confirmed) return false;
@@ -219,6 +246,8 @@ namespace CasinoHeist
                 {
                     foreach (var old in s.Seats) old.ReleaseBet();
                     s.Phase = Phase.Betting;
+                    s.Window = false;
+                    s.Seconds = 0;
                 }
                 h.AllIn = arg == -1;
                 h.Bet = stake;
@@ -278,7 +307,11 @@ namespace CasinoHeist
             // Reserve new bets independently of the face-up cards, until money actually moves.
             house.Clear();
             s.Dealer.Clear();
-            s.Tell = false;
+            s.Tell = s.Diverted = s.Window = false;
+            s.Accuser = s.Bonus = 0;
+            s.Verdict = 0;
+            real = false;
+            honest = null;
             foreach (var hand in s.Seats)
             {
                 hand.FinalBet = hand.Paid = 0;
@@ -287,7 +320,8 @@ namespace CasinoHeist
             }
             s.Round++;
             if (s.Left > 0) s.Left--;
-            crooked = ForceCheat || rng.Next(100) < chance;
+            // Same draw as before: diversions never make the real cheat more frequent.
+            crooked = (ForceCheat || rng.Next(100) < chance) && !Caught;
             ForceCheat = false;
             for (int pass = 0; pass < 2; pass++)
             {
@@ -313,8 +347,13 @@ namespace CasinoHeist
             }
             s.Turn = -1;
             s.Phase = Phase.Reveal;
-            s.Tell = crooked && Swap() && tells;
-            s.Seconds = s.Tell ? 1.45f : .65f;
+            real = crooked && Swap();
+            // A bluff is the same show without a swap, so that a diversion is never proof.
+            bool divert = tells && !Caught && (real || ForceBluff || (bluff > 0 && rng.Next(100) < bluff));
+            ForceBluff = false;
+            s.Tell = real && tells;
+            s.Diverted = divert;
+            s.Seconds = divert ? 2.1f : .65f;
         }
 
         // Compare both full dealer lines, including compulsory draws. A swap must
@@ -333,6 +372,10 @@ namespace CasinoHeist
             for (int i = 0; i < Shoe.Count; i++)
             {
                 if (Profit(i) <= 0) continue;
+                // Keep the line he would have played, to undo the swap if he is caught.
+                honest = new List<int> { house[0], house[1] };
+                for (int k = 0; Score(honest) < 17 && Score(honest) != 21 && k < Shoe.Count; k++) honest.Add(Shoe[k]);
+                if (honest.Count == 2 && Score(honest) == 21) honest = null;
                 (house[1], Shoe[i]) = (Shoe[i], house[1]);
                 return true;
             }
@@ -353,6 +396,7 @@ namespace CasinoHeist
         void Pay()
         {
             var s = State;
+            halfBefore = s.Half;
             long total = 0;
             foreach (var h in s.Seats)
             {
@@ -372,6 +416,51 @@ namespace CasinoHeist
             });
             if (s.History.Count > View.HistoryLimit) s.History.RemoveAt(View.HistoryLimit);
             if (total > 0) Change(total);
+            if (s.Accuser != 0) Resolve();
+            else if (s.Window) s.Seconds = View.AccuseAfterResults;
+        }
+
+        // Settle an accusation once the round is paid. Right: the swap is undone and the house pays
+        // a bonus. Wrong: the team pays a fine, never more than it has.
+        void Resolve()
+        {
+            var s = State;
+            if (s.Verdict != 0 || s.Accuser == 0) return;
+            var accuser = s.Seats[s.Accuser - 1];
+            long stake = Math.Max(1, accuser.Stake);
+            long delta = 0;
+            if (real && honest != null)
+            {
+                house.Clear();
+                house.AddRange(honest);
+                s.Dealer = new List<int>(honest);
+                long before = s.Seats.Sum(h => (long)h.Paid), after = 0;
+                s.Half = halfBefore;
+                foreach (var h in s.Seats)
+                {
+                    long halves = ReturnHalves(h, house) + (s.Half ? 1 : 0);
+                    h.Paid = (int)Math.Min(int.MaxValue, halves / 2);
+                    after += h.Paid;
+                    s.Half = halves % 2 != 0;
+                }
+                long bonus = stake * reward;
+                delta = after - before + bonus;
+                s.Bonus = (int)Math.Min(int.MaxValue, bonus);
+                s.Verdict = 1;
+                Caught = true;
+                s.History[0].Results = s.Seats.Select(h => h.Result).ToArray();
+            }
+            else
+            {
+                long penalty = fine <= 0 ? 0 : Math.Min(read(), Math.Max(1, stake * fine));
+                delta = -penalty;
+                s.Bonus = (int)-penalty;
+                s.Verdict = 2;
+            }
+            s.History[0].TeamNet += delta;
+            if (delta != 0) Change(delta);
+            s.Window = false;
+            s.Seconds = 0;
         }
 
         public void Tick(float dt)
@@ -399,6 +488,10 @@ namespace CasinoHeist
                     s.Dealer[1] = house[1];
                     s.Phase = Phase.Dealer;
                     s.Seconds = .87f;
+                    if (s.Diverted && accusations && s.Accuser == 0) s.Window = true;
+                    break;
+                case Phase.Results:
+                    s.Window = false;
                     break;
                 case Phase.Dealer:
                     if (Score(house) < 17)

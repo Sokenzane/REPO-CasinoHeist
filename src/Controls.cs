@@ -35,10 +35,10 @@ namespace CasinoHeist
 
     internal static class Controls
     {
-        public const int Confirm = 5, Hit = 6, Stand = 7, Double = 8, Leave = 9, Help = 10;
+        public const int Confirm = 5, Hit = 6, Stand = 7, Double = 8, Leave = 9, Help = 10, Accuse = 11;
         public static string[] Names => Lang.French ? NamesFr : NamesEn;
-        static readonly string[] NamesEn = { "$1K", "$2K", "$5K", "$10K", "All-in", "Confirm", "Hit", "Stand", "Double", "Leave", "Help" };
-        static readonly string[] NamesFr = { "$1K", "$2K", "$5K", "$10K", "Tapis", "Valider", "Carte", "Rester", "Doubler", "Partir", "Aide" };
+        static readonly string[] NamesEn = { "$1K", "$2K", "$5K", "$10K", "All-in", "Confirm", "Hit", "Stand", "Double", "Leave", "Help", "Accuse" };
+        static readonly string[] NamesFr = { "$1K", "$2K", "$5K", "$10K", "Tapis", "Valider", "Carte", "Rester", "Doubler", "Partir", "Aide", "Dénoncer" };
         public static List<int> Options(View s, int seat)
         {
             var result = new List<int>();
@@ -119,6 +119,7 @@ namespace CasinoHeist
                 case Move.Hit: return alternate ? Lang.T("Hit me!", "Carte !") : Lang.T("One more!", "Encore une !");
                 case Move.Stand: return alternate ? Lang.T("Stand.", "Je reste.") : Lang.T("I'll stay.", "Ça me va.");
                 case Move.Double: return alternate ? Lang.T("Double down!", "Je double !") : Lang.T("Double it!", "Double !");
+                case Move.Accuse: return alternate ? Lang.T("Cheater!", "Tricheur !") : Lang.T("I saw that!", "Je t'ai vu !");
                 case Move.Leave: return alternate ? Lang.T("I'm out.", "Je me retire.") : Lang.T("Cash me out.", "Je passe à la caisse.");
             }
             return null;

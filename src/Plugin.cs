@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace CasinoHeist
 {
-    [BepInPlugin("Sokenzane.CasinoHeist", "CasinoHeist", "1.2.5")]
+    [BepInPlugin("Sokenzane.CasinoHeist", "CasinoHeist", "1.3.0")]
     public sealed class Plugin : BaseUnityPlugin
     {
         internal static ManualLogSource Log;
@@ -25,7 +25,7 @@ namespace CasinoHeist
             foreach (var target in new[]{AccessTools.Method(typeof(TruckScreenText),"ShopCompleted"),
                                          AccessTools.Method(typeof(RunManager),"ChangeLevel")})
                 patch.Patch(target, prefix: new HarmonyMethod(typeof(Plugin), nameof(BeforeExit)));
-            Log.LogInfo("Casino Heist 1.2.5 loaded.");
+            Log.LogInfo("Casino Heist 1.3.0 loaded.");
         }
         static void SeatInput()
         {
@@ -37,11 +37,11 @@ namespace CasinoHeist
     internal enum Cover { Rug, Box, None }
     internal static class ModConfig
     {
-        internal static ConfigEntry<bool> Enabled, FixedSpot, HintCard, CheatTells, DevMenuEnabled, SpeakActions;
-        internal static ConfigEntry<string> DevMenuKey, CameraKey, HelpKey;
+        internal static ConfigEntry<bool> Enabled, FixedSpot, HintCard, CheatTells, DevMenuEnabled, SpeakActions, Accusations;
+        internal static ConfigEntry<string> DevMenuKey, CameraKey, HelpKey, AccuseKey;
         internal static ConfigEntry<string> ShowHowToPlay;
         internal static ConfigEntry<Cover> CoverObject;
-        internal static ConfigEntry<int> PlayerSeats, HandsPerShop, ConfirmTimeout, TurnTimer, CheatChance;
+        internal static ConfigEntry<int> PlayerSeats, HandsPerShop, ConfirmTimeout, TurnTimer, CheatChance, BluffChance, AccuseReward, AccuseFine;
         public static void Bind(ConfigFile f)
         {
             ConfigEntry<int> Number(string section, string name, int value, int min, int max, string description)
@@ -62,6 +62,12 @@ namespace CasinoHeist
             TurnTimer = Number("Table", "TurnTimer", 20, 1, 300, "Seconds per hand before an automatic stand.");
             CheatChance = Number("Dealer", "CheatChance", 5, 0, 100, "Chance in percent of trying to swap the hole card.");
             CheatTells = f.Bind("Dealer", "CheatTells", true, "Show and play clues when the dealer cheats.");
+            BluffChance = Number("Dealer", "BluffChance", 3, 0, 100, "Chance in percent that the dealer fakes a diversion without cheating. It never makes real cheating more frequent.");
+            Accusations = f.Bind("Dealer", "Accusations", true, "Let a seated player call out the dealer after a diversion.");
+            AccuseKey = f.Bind("Dealer", "AccuseKey", "G", new ConfigDescription("Call out the dealer after a diversion.",
+                new AcceptableValueList<string>("G", "T", "Y", "J", "K", "L", "X", "Z", "Backquote")));
+            AccuseReward = Number("Dealer", "AccuseReward", 1, 0, 10, "Bonus for catching a real cheat, in multiples of the accuser's bet.");
+            AccuseFine = Number("Dealer", "AccuseFine", 1, 0, 10, "Fine for a wrong accusation, in multiples of the accuser's bet (at least $1K, never more than the team has).");
             DevMenuEnabled = f.Bind("Dev", "DevMenuEnabled", false, "Enable host test controls.");
             DevMenuKey = f.Bind("Dev", "DevMenuKey", "F11", KeyChoices.Describe("Toggle the test menu."));
         }

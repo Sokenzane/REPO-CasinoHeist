@@ -33,6 +33,11 @@ namespace CasinoHeist
             ["TurnTimer"] = "Temps par tour",
             ["CheatChance"] = "Chance de triche",
             ["CheatTells"] = "Indices de triche",
+            ["BluffChance"] = "Chance de bluff",
+            ["Accusations"] = "Dénonciations",
+            ["AccuseKey"] = "Touche pour dénoncer",
+            ["AccuseReward"] = "Prime de dénonciation",
+            ["AccuseFine"] = "Amende de dénonciation",
         };
 
         static readonly Dictionary<string, string> ConfigDescFr = new Dictionary<string, string>
@@ -51,6 +56,11 @@ namespace CasinoHeist
             ["Table|TurnTimer"] = "Secondes par main avant de rester automatiquement.",
             ["Dealer|CheatChance"] = "Chance en pourcentage que le croupier essaie d'échanger sa carte cachée.",
             ["Dealer|CheatTells"] = "Montre et joue des indices quand le croupier triche.",
+            ["Dealer|BluffChance"] = "Chance en pourcentage que le croupier fasse diversion sans tricher. Ne fait jamais tricher plus souvent.",
+            ["Dealer|Accusations"] = "Un joueur assis peut dénoncer le croupier après une diversion.",
+            ["Dealer|AccuseKey"] = "Dénonce le croupier après une diversion.",
+            ["Dealer|AccuseReward"] = "Prime si le croupier trichait vraiment, en multiple de la mise du dénonciateur.",
+            ["Dealer|AccuseFine"] = "Amende si le croupier était honnête, en multiple de la mise du dénonciateur (au moins 1 K$, jamais plus que l'argent de l'équipe).",
             ["Dev|DevMenuEnabled"] = "Active les contrôles de test de l'hôte.",
             ["Dev|DevMenuKey"] = "Ouvre ou ferme le menu de test.",
         };

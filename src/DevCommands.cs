@@ -19,6 +19,7 @@ namespace CasinoHeist
             yield return Line("open", Actions, 6);
             yield return Line("card", Actions, 8, () => Blackjack.Label(card), step => card = (card + step + 52) % 52);
             yield return Line("cheat", Actions, 9);
+            yield return Line("bluff", Actions, 13);
             yield return Line("deal", Actions, 12);
             yield return Line("limit", Settings, 10);
             yield return Line("move", Draws, 7);

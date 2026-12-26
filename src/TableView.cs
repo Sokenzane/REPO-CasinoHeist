@@ -86,12 +86,36 @@ namespace CasinoHeist
             else
             {
                 if (down) TableOverlay();
+                Verdict();
                 bool tipping = Time.time < tipUntil;
                 if (tipping) hud.Text(tip, 0, down && Seat >= 0 && overview ? -205 : Hud.First, Hud.Main, Hud.Low, Hud.Side.Center, 1 + .18f * Hud.Pop(tipAt));
+                else if (down && Table.CanAccuse(Seat))
+                    hud.Text(Lang.T($"Press {Hud.Key(ModConfig.AccuseKey.Value)} to call out the dealer", $"Appuie sur {Hud.Key(ModConfig.AccuseKey.Value)} pour dénoncer le croupier"),
+                        0, overview ? -205 : Hud.First, Hud.Main, Hud.Ink, Hud.Side.Center, 1 + .18f * Hud.Pop(accuseAt));
                 else if (!down || Seat < 0 || !overview) hud.Prompt(prompt);
+                if (down && !Table.Window) accuseAt = Time.unscaledTime;
                 if (!down) hud.Ring(hold);
             }
             hud.End();
+        }
+
+        float accuseAt;
+        int verdictShown = -1;
+        // Announce an accusation once, to everyone at the table.
+        void Verdict()
+        {
+            var s = Table;
+            int key = s.Verdict == 0 ? -1 : s.Round * 4 + s.Verdict;
+            if (key == verdictShown) return;
+            verdictShown = key;
+            if (key < 0 || !down) return;
+            var who = Avatar(s.Seats[s.Accuser - 1].Owner);
+            string name = who ? Hud.Plain(who.playerName) : Lang.T("Seat ", "Place ") + s.Accuser;
+            Tip(s.Verdict == 1
+                ? Lang.T($"{name} caught the dealer cheating!  {RoundSummary.Cash(s.Bonus)} bonus, swap undone",
+                    $"{name} a pris le croupier en train de tricher !  Prime {RoundSummary.Cash(s.Bonus)}, échange annulé")
+                : Lang.T($"The dealer was clean.  {RoundSummary.Cash(s.Bonus)} fine for {name}'s accusation",
+                    $"Le croupier était honnête.  Amende {RoundSummary.Cash(s.Bonus)} pour la dénonciation de {name}"), 5);
         }
 
         // A seat column always means the same stool, even after its owner changes.
@@ -233,12 +257,14 @@ namespace CasinoHeist
                 return;
             }
             hud.Veil(new Color(0, 0, 0, .72f));
-            float y = 196;
+            float y = 212;
             void Row(string text, float gap, Color color, float size = 26) { hud.Text(text, 0, y, size, color); y -= gap; }
             string One(int i) => Hud.Key(i.ToString());
             Row(Lang.T("How to play", "Comment jouer"), 58, Hud.Ink, 44);
             Row(Lang.T("Get closer to 21 than the dealer without going over.", "Approche-toi plus de 21 que le croupier, sans dépasser."), 32, Hud.Ink);
-            Row(Lang.T("You bet the team's shop money, and the dealer may cheat.", "Tu mises l'argent de l'équipe, et le croupier peut tricher."), 54, Hud.Low);
+            Row(Lang.T("You bet the team's shop money, and the dealer may cheat.", "Tu mises l'argent de l'équipe, et le croupier peut tricher."), 32, Hud.Low);
+            string g = Hud.Key(ModConfig.AccuseKey.Value);
+            Row(Lang.T($"If he points behind you, {g} calls him out. Right: bonus. Wrong: fine.", $"S'il montre quelque chose derrière toi, {g} le dénonce. Vu juste : prime. Erreur : amende."), 54, Hud.Ink);
             Row(Lang.T($"{One(1)} to {One(5)} pick a chip, then {enter} to confirm your bet", $"{One(1)} à {One(5)} pour choisir un jeton, puis {enter} pour valider ta mise"), 32, Hud.Ink);
             Row(Lang.T($"{One(1)} hit: draw a card", $"{One(1)} carte : en tirer une"), 32, Hud.Ink);
             Row(Lang.T($"{One(2)} stand: keep your total", $"{One(2)} rester : garder ton total"), 32, Hud.Ink);

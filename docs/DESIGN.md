@@ -109,6 +109,16 @@ clients refresh the display with `CurrencyUI.instance.FetchCurrency()` after eac
 does, the dealer's hole card is swapped for a better one if that turns a loss into a win for the
 house. It's hidden, but there are tells: he glances to the side, a faint card-slide sound, and the
 card shown face-up had a tiny bent corner. Config `CheatTells` on/off, `CheatChance` 0 = always fair.
+
+Diversion and accusation (1.3.0): a real swap is now played as a diversion (2.1 s): he points behind the
+players with a bent arm and his index finger, says "Oh, look over there!", a growl comes from behind the
+players, the marquee flickers, his other hand rests on the hole card, then he whistles. `BluffChance` (3 %)
+plays the same show without a swap, drawn after the cheat roll so real cheats stay as rare as before.
+Only real swaps show the card leaving the left cuff, the card back in the sleeve and the bent corner.
+From the end of the diversion until 5 s after the results, a seated player with a stake this round can
+press G (or the ACCUSE plate). The first accusation locks. Right: the honest dealer line is restored,
+hands are paid again, bonus = accuser's stake x `AccuseReward`, and he no longer cheats or bluffs this
+visit. Wrong: fine = accuser's stake x `AccuseFine`, at least $1K, capped at the team's money.
 REPOGambling does something similar with forced win/loss chances, so players know the idea.
 
 ## 7. Multiplayer

@@ -86,9 +86,9 @@ def letters(p,string,size,m,wall=False):
     return finish(bpy.context.object,m)
 
 def build(kind):
-    from dealer import dealer
+    from dealer import dealer, pointer
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    (dealer if kind=='dealer' else room)()
+    {'dealer':dealer,'point':pointer}.get(kind,room)()
     bpy.context.view_layer.update()
 
 

@@ -1,6 +1,16 @@
 # Casino Heist changelog
 
-[1.2.5](#125) | [1.2.4](#124) | [1.2.3](#123) | [1.2.2](#122) | [1.2.1](#121) | [1.2.0](#120) | [1.1.0](#110) | [1.0.0](#100)
+[1.3.0](#130) | [1.2.5](#125) | [1.2.4](#124) | [1.2.3](#123) | [1.2.2](#122) | [1.2.1](#121) | [1.2.0](#120) | [1.1.0](#110) | [1.0.0](#100)
+
+## 1.3.0
+
+- **Call out the dealer.** When he cheats, he now points behind you with a "look over there!", keeps a hand on his hidden card and whistles. Press **G** (or the new ACCUSE plate next to LEAVE) until five seconds after the results.
+- Right: the swap is undone, the round is paid again as if he had played fair, and the house adds a bonus equal to your bet. He stops cheating for the rest of the visit.
+- Wrong: sometimes he does the whole show without cheating. Then the team pays a fine equal to your bet (at least $1K, never more than the team has).
+- Only real cheats leave the old clues: a card sliding out of his left cuff, a card back sticking out of his sleeve and the bent corner.
+- He doesn't cheat more often than before. New settings: `BluffChance` (3 %), `Accusations`, `AccuseKey`, `AccuseReward` and `AccuseFine`.
+- New test command: force a bluff.
+- Network change: everyone needs 1.3.0.
 
 ## 1.2.5
 

@@ -38,6 +38,8 @@ namespace CasinoHeist
             w.Write(s.Turn);
             w.Write(s.Tell);
             w.Write(s.Half);
+            w.Write(s.Diverted); w.Write(s.Window);
+            w.Write((byte)s.Accuser); w.Write(s.Verdict); w.Write(s.Bonus);
             Cards(w, s.Dealer);
             w.Write((byte)s.Seats.Length);
             foreach (var h in s.Seats)
@@ -73,11 +75,17 @@ namespace CasinoHeist
                 Turn = r.ReadInt32(),
                 Tell = r.ReadBoolean(),
                 Half = r.ReadBoolean(),
+                Diverted = r.ReadBoolean(),
+                Window = r.ReadBoolean(),
+                Accuser = r.ReadByte(),
+                Verdict = r.ReadByte(),
+                Bonus = r.ReadInt32(),
                 Dealer = Cards(r, true),
                 Seats = new Hand[r.ReadByte()]
             };
             if (s.Seats.Length < 1 || s.Seats.Length > 6 || s.Turn < -1 || s.Turn >= s.Seats.Length ||
-                s.Phase > Phase.Results || !(s.Seconds >= 0 && s.Seconds <= 300)) throw new InvalidDataException();
+                s.Phase > Phase.Results || !(s.Seconds >= 0 && s.Seconds <= 300) || s.Accuser > s.Seats.Length || s.Verdict > 2 ||
+                (s.Verdict != 0 && s.Accuser == 0) || (s.Window && !s.Diverted)) throw new InvalidDataException();
             for (int i = 0; i < s.Seats.Length; i++)
                 s.Seats[i] = new Hand
                 {

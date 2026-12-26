@@ -43,6 +43,7 @@ The guide opens the first time you sit after launching the game. Press Enter, E 
 | Arrows, then Enter or E | Choose and use a highlighted table control |
 | Enter in first person during betting | Confirm your bet |
 | H | Open the guide |
+| G after the dealer points behind you | Call out the dealer |
 | V | Switch between the table and first person |
 | 1, 2, 3 on your turn | Hit, Stand, Double |
 
@@ -61,7 +62,9 @@ Look for the gold tooth and the S badge on the green visor. The dealer slides a 
 
 The dealer uses six decks, checks for blackjack on an ace or ten-value card and stands on every 17. Aces count as 1 or 11. No splits or insurance.
 
-Watch the dealer when the last hand finishes. If you catch a sideways glance, hear a card slide or spot a bent corner, he may have switched his hidden card.
+Watch the dealer when the last hand finishes. If he points behind you and says "Oh, look over there!", he may be switching his hidden card, or just bluffing. Press **G** or pick the ACCUSE plate, left of LEAVE, any time until five seconds after the results. A card sliding out of his left cuff, a card back in his sleeve or a bent corner only happens when he really cheats.
+
+If you're right, the swap is undone, the round is paid as if he had played fair, the house adds a bonus equal to your bet, and he plays straight for the rest of the visit. If he was clean, the team pays a fine equal to your bet (at least $1K, never more than the team has). Only a seated player with a bet in that round can accuse, and only the first accusation counts.
 
 </details>
 
@@ -76,12 +79,13 @@ Bets come out of the shop balance and winnings go back into it. A win earns your
 - All-in reserves the money left after other bets. Only one person can take it per round. You can't double an all-in. Other hands can double on their first two cards if the team has enough left.
 - A win earns your stake again. A tie returns your stake. A two-card blackjack pays 3 to 2. The shop counts whole thousands, so the table holds a spare $500 until the next half-thousand payout in the same visit. An unmatched $500 expires when you leave the shop.
 - There are ten rounds per shop by default. The dealer sometimes swaps his hidden card if it turns a losing round into a win for the house. Set `CheatChance` to 0 for a fair game.
+- Calling him out: right pays a bonus of your bet and undoes the swap, wrong costs a fine of your bet. Set `Accusations` to false to turn it off.
 
 </details>
 
 ## Multiplayer
 
-Everyone in the lobby needs Casino Heist 1.1.0. The host handles the shoe, bets, timers and payouts. Late joiners get the table on the next update. A disconnected player's hand stands. A player without the mod can't enter the room but still shares the shop balance.
+Everyone in the lobby needs Casino Heist 1.3.0. The host handles the shoe, bets, timers and payouts. Late joiners get the table on the next update. A disconnected player's hand stands. A player without the mod can't enter the room but still shares the shop balance.
 
 ## Installation
 
@@ -109,7 +113,12 @@ Settings live in `BepInEx/config/Sokenzane.CasinoHeist.cfg` after the first laun
 | Table | ConfirmTimeout | 0 | Optional seconds after the first confirmation. Zero waits indefinitely. Try 120 for public games. |
 | Table | TurnTimer | 20 | Seconds to play each hand. |
 | Dealer | CheatChance | 5 | Percentage chance the dealer tries to cheat each round. |
-| Dealer | CheatTells | true | Keep the glance, sound and bent corner. |
+| Dealer | CheatTells | true | Play the diversion and keep the clues. Off: no diversions, so no accusations. |
+| Dealer | BluffChance | 3 | Percentage chance per round that he does the diversion without cheating. It never makes him cheat more. |
+| Dealer | Accusations | true | Let seated players call him out after a diversion. |
+| Dealer | AccuseKey | G | Key to call him out. |
+| Dealer | AccuseReward | 1 | Bonus for catching him, in multiples of the accuser's bet. |
+| Dealer | AccuseFine | 1 | Fine for a wrong accusation, in multiples of the accuser's bet. |
 | Dev | DevMenuEnabled | false | Enable the host's test menu. |
 | Dev | DevMenuKey | F11 | Pick a shortcut. |
 
@@ -127,7 +136,7 @@ The mod's texts come in English and French. Set `Language` in the "General" sect
 
 Enable `DevMenuEnabled` and press F11 as host. The first commands work anywhere in a run: end the level and go straight to the shop, or give the team $1K, $10K or $100K. The table commands need the shop. With the optional [Sokenzane Mods Dev Menu](https://thunderstore.io/c/repo/p/Sokenzane/Sokenzane_Mods_Dev_Menu/) (**F9**), they are in its menu. Use Up and Down to select, Left and Right to choose a card, and Enter to run a command.
 
-You can go to the hatch or table, open or move the hatch, force the next draw, force a cheat attempt, deal confirmed hands, reset the round limit or print the shoe to the BepInEx log. Force deal and the optional timeout both skip unconfirmed bets. Money changes affect your run.
+You can go to the hatch or table, open or move the hatch, force the next draw, force a cheat attempt or a bluff, deal confirmed hands, reset the round limit or print the shoe to the BepInEx log. Force deal and the optional timeout both skip unconfirmed bets. Money changes affect your run.
 
 </details>
 
