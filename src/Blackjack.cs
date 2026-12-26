@@ -353,7 +353,7 @@ namespace CasinoHeist
             ForceBluff = false;
             s.Tell = real && tells;
             s.Diverted = divert;
-            s.Seconds = divert ? 2.1f : .65f;
+            s.Seconds = divert ? 3.4f : .65f;
         }
 
         // Compare both full dealer lines, including compulsory draws. A swap must

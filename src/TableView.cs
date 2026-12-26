@@ -275,7 +275,7 @@ namespace CasinoHeist
             Row(Lang.T("Get closer to 21 than the dealer without going over.", "Approche-toi plus de 21 que le croupier, sans dépasser."), 32, Hud.Ink);
             Row(Lang.T("You bet the team's shop money, and the dealer may cheat.", "Tu mises l'argent de l'équipe, et le croupier peut tricher."), 32, Hud.Low);
             string g = Hud.Key(ModConfig.AccuseKey.Value);
-            Row(Lang.T($"If he points behind you, {g} calls him out. Right: bonus. Wrong: fine.", $"S'il montre quelque chose derrière toi, {g} le dénonce. Vu juste : prime. Erreur : amende."), 54, Hud.Ink);
+            Row(Lang.T($"If he sneezes or pulls a magic trick, {g} calls him out. Right: bonus. Wrong: fine.", $"S'il éternue ou fait un tour de magie, {g} le dénonce. Vu juste : prime. Erreur : amende."), 54, Hud.Ink);
             Row(Lang.T($"{One(1)} to {One(5)} pick a chip, then {enter} to confirm your bet", $"{One(1)} à {One(5)} pour choisir un jeton, puis {enter} pour valider ta mise"), 32, Hud.Ink);
             Row(Lang.T($"{One(1)} hit: draw a card", $"{One(1)} carte : en tirer une"), 32, Hud.Ink);
             Row(Lang.T($"{One(2)} stand: keep your total", $"{One(2)} rester : garder ton total"), 32, Hud.Ink);
