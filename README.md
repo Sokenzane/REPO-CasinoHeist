@@ -85,7 +85,7 @@ Bets come out of the shop balance and winnings go back into it. A win earns your
 
 ## Multiplayer
 
-Everyone in the lobby needs Casino Heist 1.3.0. The host handles the shoe, bets, timers and payouts. Late joiners get the table on the next update. A disconnected player's hand stands. A player without the mod can't enter the room but still shares the shop balance.
+Everyone in the lobby needs Casino Heist 1.3.0 or newer. The host handles the shoe, bets, timers and payouts. Late joiners get the table on the next update. A disconnected player's hand stands. A player without the mod can't enter the room but still shares the shop balance.
 
 ## Installation
 

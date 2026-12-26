@@ -214,6 +214,7 @@ namespace CasinoHeist
             source.minDistance = 1;
             source.maxDistance = 7;
             source.playOnAwake = false;
+            if (AudioManager.instance && AudioManager.instance.SoundMasterGroup) source.outputAudioMixerGroup = AudioManager.instance.SoundMasterGroup; // follows the game's volume settings
             return source;
         }
         static AudioClip Clip(int kind, float seconds)

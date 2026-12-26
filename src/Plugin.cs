@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace CasinoHeist
 {
-    [BepInPlugin("Sokenzane.CasinoHeist", "CasinoHeist", "1.3.0")]
+    [BepInPlugin("Sokenzane.CasinoHeist", "CasinoHeist", "1.3.1")]
     public sealed class Plugin : BaseUnityPlugin
     {
         internal static ManualLogSource Log;
@@ -25,7 +25,7 @@ namespace CasinoHeist
             foreach (var target in new[]{AccessTools.Method(typeof(TruckScreenText),"ShopCompleted"),
                                          AccessTools.Method(typeof(RunManager),"ChangeLevel")})
                 patch.Patch(target, prefix: new HarmonyMethod(typeof(Plugin), nameof(BeforeExit)));
-            Log.LogInfo("Casino Heist 1.3.0 loaded.");
+            Log.LogInfo("Casino Heist 1.3.1 loaded.");
         }
         static void SeatInput()
         {
