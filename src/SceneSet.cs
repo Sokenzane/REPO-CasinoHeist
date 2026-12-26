@@ -16,7 +16,7 @@ namespace CasinoHeist
         readonly Vector3[] spots;
         readonly Quaternion[] turns;
         readonly Light under, marquee;
-        readonly Transform highlight, leavePlate, helpPlate, accusePlate, trick, token, point, sleeve;
+        readonly Transform closedSign, highlight, leavePlate, helpPlate, accusePlate, trick, token, point, sleeve;
         readonly TextMeshPro bubble;
         readonly Material neon;
         bool gloat, sulk, shock;
@@ -163,6 +163,14 @@ namespace CasinoHeist
             point = Part("PointR", room, Vector3.zero);
             point.gameObject.SetActive(false);
             Text(room, Lang.T("CONFIRM", "VALIDER"), Layout.Deal, .058f, Ink);
+            // Laid over CONFIRM once the floor's rounds are used up.
+            closedSign = Part("Closed sign", room, Layout.Deal + Vector3.up * .004f);
+            closedSign.localRotation = Quaternion.Euler(0, -4, 0);
+            Part("Card", closedSign, Vector3.zero).localScale = new Vector3(3.3f, 1, .95f);
+            Text(closedSign, Lang.T("CLOSED", "FERMÉ"), Vector3.up * .007f + Vector3.forward * .016f, .07f, new Color(.7f, .035f, .055f));
+            Text(closedSign, Lang.T("no more rounds on this floor", "plus de manches à cet étage"), Vector3.up * .007f + Vector3.back * .036f, .026f, Ink);
+            closedSign.gameObject.SetActive(v.Table.Left == 0);
+            closed = v.Table.Left == 0;
             int n = v.Table.Seats.Length;
             counts = new int[n + 1];
             spots = new Vector3[n];
@@ -347,8 +355,11 @@ namespace CasinoHeist
             Animate();
         }
 
+        bool closed;
         void Rebuild(View s)
         {
+            closed = s.Left == 0;
+            closedSign.gameObject.SetActive(closed);
             if (live) Object.Destroy(live.gameObject);
             live = Part("Hands", room, Vector3.zero);
             piles.Clear();
@@ -450,6 +461,7 @@ namespace CasinoHeist
             if (bubble) bubble.gameObject.SetActive(showing && d > .06f && d < .72f);
             float clock = (float)(Net.Clock % 120);
             marquee.intensity = 1.25f + .1f * Mathf.Sin(3 * clock) - (clock % 9 < .13f ? .85f : 0);
+            if (closed) marquee.intensity *= .3f;
             if (t - divertAt < .6f && Mathf.Sin(t * 71) > .2f) marquee.intensity *= .2f;
             float idle = clock % 8;
             float tap = Mathf.Abs(Mathf.Sin(idle * 13)) * Mathf.Clamp01(2 - idle);
