@@ -87,18 +87,29 @@ namespace CasinoHeist
             {
                 if (down) TableOverlay();
                 Verdict();
+                Closing();
                 bool tipping = Time.time < tipUntil;
                 if (tipping) hud.Text(tip, 0, down && Seat >= 0 && overview ? -205 : Hud.First, Hud.Main, Hud.Low, Hud.Side.Center, 1 + .18f * Hud.Pop(tipAt));
                 else if (down && Table.CanAccuse(Seat))
                     hud.Text(Lang.T($"Press {Hud.Key(ModConfig.AccuseKey.Value)} to call out the dealer", $"Appuie sur {Hud.Key(ModConfig.AccuseKey.Value)} pour dénoncer le croupier"),
                         0, overview ? -205 : Hud.First, Hud.Main, Hud.Ink, Hud.Side.Center, 1 + .18f * Hud.Pop(accuseAt));
-                else if (!down || Seat < 0 || !overview) hud.Prompt(prompt);
+                else if (!down || Seat < 0 || !overview) hud.Prompt(prompt, note, true);
                 if (down && !Table.Window) accuseAt = Time.unscaledTime;
                 if (!down) hud.Ring(hold);
             }
             hud.End();
         }
 
+        static string LastRound => "<color=#FF8C38>" + Lang.T("No more rounds on this floor. Come back at the next shop.", "Plus de manches à cet étage. Reviens au prochain magasin.") + "</color>";
+        int closedRound = -1;
+        // Say it once, to everyone downstairs, when the last round of the floor ends.
+        void Closing()
+        {
+            var s = Table;
+            if (s.Left != 0 || s.Phase != Phase.Results || s.Round == closedRound || !down || Time.time < tipUntil) return;
+            closedRound = s.Round;
+            Tip(Lang.T("Last round played: the table is closed for this floor", "Dernière manche jouée : la table est fermée pour cet étage"), 5);
+        }
         float accuseAt;
         int verdictShown = -1;
         // Announce an accusation once, to everyone at the table.
@@ -264,7 +275,7 @@ namespace CasinoHeist
             Row(Lang.T("Get closer to 21 than the dealer without going over.", "Approche-toi plus de 21 que le croupier, sans dépasser."), 32, Hud.Ink);
             Row(Lang.T("You bet the team's shop money, and the dealer may cheat.", "Tu mises l'argent de l'équipe, et le croupier peut tricher."), 32, Hud.Low);
             string g = Hud.Key(ModConfig.AccuseKey.Value);
-            Row(Lang.T($"If he points behind you, {g} calls him out. Right: bonus. Wrong: fine.", $"S'il montre quelque chose derrière toi, {g} le dénonce. Vu juste : prime. Erreur : amende."), 54, Hud.Ink);
+            Row(Lang.T($"If he sneezes or pulls a magic trick, {g} calls him out. Right: bonus. Wrong: fine.", $"S'il éternue ou fait un tour de magie, {g} le dénonce. Vu juste : prime. Erreur : amende."), 54, Hud.Ink);
             Row(Lang.T($"{One(1)} to {One(5)} pick a chip, then {enter} to confirm your bet", $"{One(1)} à {One(5)} pour choisir un jeton, puis {enter} pour valider ta mise"), 32, Hud.Ink);
             Row(Lang.T($"{One(1)} hit: draw a card", $"{One(1)} carte : en tirer une"), 32, Hud.Ink);
             Row(Lang.T($"{One(2)} stand: keep your total", $"{One(2)} rester : garder ton total"), 32, Hud.Ink);
@@ -312,13 +323,18 @@ namespace CasinoHeist
                 long net = s.History[0].TeamNet;
                 title = Lang.T("Round ", "Manche ") + s.Round + "    " + RoundSummary.Cash(net) + Lang.T(" for the team", " pour l'équipe");
                 tone = Tone(net);
-                if (s.Left == 0) title += Lang.T("    Table closed", "    Table fermée");
+                if (s.Left == 0)
+                {
+                    title += Lang.T("    Table closed", "    Table fermée");
+                    if (mine != null) keys = LastRound;
+                }
                 else if (mine != null) keys = Lang.T($"{Hud.Key("1")} to {Hud.Key("5")} pick a chip for the next round", $"{Hud.Key("1")} à {Hud.Key("5")} pour choisir un jeton et rejouer");
             }
+            if (betting && s.Left == 0 && mine != null) keys = LastRound;
             float y = me < 0 ? -446 : keys == "" ? -418 : -390;
             hud.Text(title, 0, y, Hud.Main, urgent ? Hud.Low : tone);
             string balance = (mine != null && s.Phase != Phase.Results ? Lang.T("Bet $", "Mise $") + mine.Bet + "K    " : "") + Lang.T("Free $", "Libre $") + Mathf.Max(0, free) + "K" +
-                (s.Left < 0 ? "" : "    " + s.Left + Lang.T(" rounds left", " manches restantes")) + (s.Half ? Lang.T("    +$500 held", "    +$500 en attente") : "");
+                (s.Left < 0 ? "" : s.Left == 1 ? Lang.T("    <color=#FF8C38>last round</color>", "    <color=#FF8C38>dernière manche</color>") : "    " + s.Left + Lang.T(" rounds left", " manches restantes")) + (s.Half ? Lang.T("    +$500 held", "    +$500 en attente") : "");
             hud.Text(balance, 0, y - 28, Hud.Small, Hud.Ink);
             if (me < 0) return;
             bool sideCaption = me == s.Turn && s.Phase == Phase.Playing && selected >= Controls.Hit &&

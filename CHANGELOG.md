@@ -1,6 +1,12 @@
 # Casino Heist changelog
 
-[1.3.2](#132) | [1.3.1](#131) | [1.3.0](#130) | [1.2.5](#125) | [1.2.4](#124) | [1.2.3](#123) | [1.2.2](#122) | [1.2.1](#121) | [1.2.0](#120) | [1.1.0](#110) | [1.0.0](#100)
+[1.4.0](#140) | [1.3.2](#132) | [1.3.1](#131) | [1.3.0](#130) | [1.2.5](#125) | [1.2.4](#124) | [1.2.3](#123) | [1.2.2](#122) | [1.2.1](#121) | [1.2.0](#120) | [1.1.0](#110) | [1.0.0](#100)
+
+## 1.4.0
+
+- New cheating acts, picked at random each time: a fake sneeze into his elbow ("Ah... ah... ACHOO!"), or a magic trick where he pulls a chip from behind his ear and tosses it ("Ta-da!"). Either way his other hand covers the hidden card. He no longer points behind you.
+- When the floor's rounds are used up, a red CLOSED sign lies on the table, the marquee dims, and the screen says there are no more rounds on this floor. Stools say "Table closed" instead of "Seat unavailable", and the hatch warns you before you climb down. The counter says "last round" during the last one.
+- Same rules and network as 1.3.x: plays with 1.3.0 and later.
 
 ## 1.3.2
 

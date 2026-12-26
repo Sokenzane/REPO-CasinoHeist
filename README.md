@@ -43,7 +43,7 @@ The guide opens the first time you sit after launching the game. Press Enter, E 
 | Arrows, then Enter or E | Choose and use a highlighted table control |
 | Enter in first person during betting | Confirm your bet |
 | H | Open the guide |
-| G after the dealer points behind you | Call out the dealer |
+| G after the dealer's sneeze or magic trick | Call out the dealer |
 | V | Switch between the table and first person |
 | 1, 2, 3 on your turn | Hit, Stand, Double |
 
@@ -62,7 +62,7 @@ Look for the gold tooth and the S badge on the green visor. The dealer slides a 
 
 The dealer uses six decks, checks for blackjack on an ace or ten-value card and stands on every 17. Aces count as 1 or 11. No splits or insurance.
 
-Watch the dealer when the last hand finishes. If he points behind you and says "Oh, look over there!", he may be switching his hidden card, or just bluffing. Press **G** or pick the ACCUSE plate, left of LEAVE, any time until five seconds after the results. A card sliding out of his left cuff, a card back in his sleeve or a bent corner only happens when he really cheats.
+Watch the dealer when the last hand finishes. If he suddenly sneezes into his elbow, or pulls a chip from behind his ear for a little magic trick, watch his other hand: he may be switching his hidden card, or just bluffing. Press **G** or pick the ACCUSE plate, left of LEAVE, any time until five seconds after the results. A card sliding out of his left cuff, a card back in his sleeve or a bent corner only happens when he really cheats.
 
 If you're right, the swap is undone, the round is paid as if he had played fair, the house adds a bonus equal to your bet, and he plays straight for the rest of the visit. If he was clean, the team pays a fine equal to your bet (at least $1K, never more than the team has). Only a seated player with a bet in that round can accuse, and only the first accusation counts.
 

@@ -17,11 +17,11 @@ namespace CasinoHeist
         }
         public static void Load()
         {
-            if (Parts.ContainsKey("PointR")) return;
+            if (Parts.ContainsKey("HandR")) return;
             var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
             Shader shader = cube.GetComponent<Renderer>().sharedMaterial.shader;
             UnityEngine.Object.DestroyImmediate(cube);
-            foreach (string key in new[] { "room", "dealer", "point" })
+            foreach (string key in new[] { "room", "dealer" })
             {
                 using var atlas = Open(key + "_atlas");
                 if (Encoding.ASCII.GetString(atlas.ReadBytes(4)) != "BMA1") throw new InvalidDataException(key);

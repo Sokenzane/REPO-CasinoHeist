@@ -33,7 +33,7 @@ namespace CasinoHeist
         float retry, broadcast, check, errorAt, hold, fade, tipUntil;
         int sentRevision = -1, serial, oldSeat = -1, attempts;
         Vector3 destination;
-        string prompt = "", tip = "";
+        string prompt = "", note = "", tip = "";
         float tipAt = -10;
         readonly Hud hud = new Hud();
         View Table => Visit.Table;
@@ -383,7 +383,7 @@ namespace CasinoHeist
 
         void InputStep()
         {
-            prompt = "";
+            prompt = note = "";
             var cam = Camera.main;
             if (!cam || (ChatManager.instance && ChatManager.instance.chatActive) || DevCommand.MenuOpen || PlayerAvatar.instance.isDisabled || PlayerAvatar.instance.deadSet ||
                 Time.timeScale == 0 || PlayerAvatar.instance.tumble && PlayerAvatar.instance.tumble.isTumbling)
@@ -435,7 +435,12 @@ namespace CasinoHeist
                 else
                 {
                     hold = 0;
-                    if (Visit.Open && Aim(hatch, .61f)) { prompt = Press("to climb down", "pour descendre"); if (press) Travel(true); }
+                    if (Visit.Open && Aim(hatch, .61f))
+                    {
+                        prompt = Press("to climb down", "pour descendre");
+                        if (Table.Left == 0) note = Lang.T("The table is closed: no more rounds on this floor", "La table est fermée : plus de manches à cet étage");
+                        if (press) Travel(true);
+                    }
                     else if (!Visit.Pushed && Visit.Cover != Cover.None && Aim(hatch + Vector3.left * .49f, .41f))
                     { prompt = Press("to push it aside", "pour le pousser"); if (press) Send(Move.PushCover); }
                 }
@@ -455,7 +460,9 @@ namespace CasinoHeist
                     if (Aim(Stool(i) + Vector3.up * .45f, .34f, 2.2f))
                     {
                         bool ok = Table.Seats[i].Owner == 0 && Table.CanBet;
-                        prompt = ok ? Press("to take seat ", "pour prendre la place ") + (i + 1) : Lang.T("Seat unavailable", "Place indisponible");
+                        prompt = ok ? Press("to take seat ", "pour prendre la place ") + (i + 1) :
+                            Table.Left == 0 ? Lang.T("Table closed", "Table fermée") : Lang.T("Seat unavailable", "Place indisponible");
+                        if (Table.Left == 0) note = Lang.T("No more rounds on this floor. Come back at the next shop.", "Plus de manches à cet étage. Reviens au prochain magasin.");
                         if (press && ok) Send(Move.Sit, i);
                         break;
                     }

@@ -16,14 +16,13 @@ namespace CasinoHeist
         readonly Vector3[] spots;
         readonly Quaternion[] turns;
         readonly Light under, marquee;
-        readonly Transform highlight, leavePlate, helpPlate, accusePlate, trick, token, point, sleeve;
+        readonly Transform closedSign, highlight, leavePlate, helpPlate, accusePlate, trick, token, magicChip, sleeve;
         readonly TextMeshPro bubble;
         readonly Material neon;
         bool gloat, sulk, shock;
         float chipSlide;
         static readonly Vector3 Grip = new Vector3(.054f, -.267f, .115f);
-        static readonly Vector3 PointElbow = new Vector3(.567f, .923f, .845f), PointWrist = new Vector3(.823f, 1.150f, .618f),
-            PointTip = new Vector3(1.010f, 1.316f, .452f), HoleCard = new Vector3(.0615f, .86f, .283f);
+        static readonly Vector3 HoleCard = new Vector3(.0615f, .86f, .283f);
         public bool HasHighlight => highlight.gameObject.activeSelf;
         public Vector3 HighlightPoint => highlight.position;
         public void Highlight(int seat, int choice, View s)
@@ -52,16 +51,16 @@ namespace CasinoHeist
             highlight.localRotation = facing;
             highlight.localScale = new Vector3(w, 1, d);
         }
-        readonly AudioSource sound, clink, behind;
-        readonly AudioClip slide, chips, laugh, growl, whistle;
+        readonly AudioSource sound, clink;
+        readonly AudioClip slide, chips, laugh, sneeze, chime;
         readonly TMP_FontAsset font;
         Transform live, flying;
         Vector3 target;
         Quaternion endRot;
-        bool flipping, opened, diverted, marked, whistled, pushed;
+        bool flipping, opened, diverted, marked, magic, chimed, pushed;
         float lastDeal = -10, sweep = -10, snicker = -10, divertAt = -10, judgedAt = -10;
         byte verdict;
-        const float DivertTime = 2.1f;
+        const float DivertTime = 3.4f;
         int revision = -1, busts;
         int[] counts;
         Phase phase;
@@ -88,7 +87,7 @@ namespace CasinoHeist
             sleeve = Part("Back", room, Vector3.zero);
             sleeve.gameObject.SetActive(false);
             // What he says while pointing, above his head, facing the players.
-            bubble = Text(room, Lang.T("Oh, look over there!", "Oh, regardez là-bas !"), new Vector3(0, 2.0f, .93f), .1f, new Color(1, .93f, .78f));
+            bubble = Text(room, "", new Vector3(0, 2.0f, .93f), .1f, new Color(1, .93f, .78f));
             if (bubble) { bubble.transform.localRotation = Quaternion.identity; bubble.gameObject.SetActive(false); }
             token = Part("Chip4", room, Vector3.zero);
             highlight = Part("Selection", room, Vector3.zero);
@@ -145,10 +144,8 @@ namespace CasinoHeist
             slide = Clip(0, .26f);
             chips = Clip(1, .51f);
             laugh = Clip(2, .76f);
-            growl = Clip(3, 1.1f);
-            whistle = Clip(4, .9f);
-            behind = Audio(room, new Vector3(.9f, 1.3f, -2.35f));
-            behind.maxDistance = 9;
+            sneeze = Clip(3, 1.5f);
+            chime = Clip(4, .7f);
             var hips = Part("Hips", room, new Vector3(0, 0, 1.021f));
             chest = Part("Chest", hips, Vector3.up * .78f);
             head = Part("Head", chest, new Vector3(0, .59f, -.05f));
@@ -160,9 +157,18 @@ namespace CasinoHeist
                 hand[i] = Part("Hand" + side, room, Vector3.zero);
             }
             // Same pivot and length as HandR, with the index finger out.
-            point = Part("PointR", room, Vector3.zero);
-            point.gameObject.SetActive(false);
+            magicChip = Part("Chip4", room, Vector3.zero);
+            magicChip.localScale = Vector3.one * 1.7f;
+            magicChip.gameObject.SetActive(false);
             Text(room, Lang.T("CONFIRM", "VALIDER"), Layout.Deal, .058f, Ink);
+            // Laid over CONFIRM once the floor's rounds are used up.
+            closedSign = Part("Closed sign", room, Layout.Deal + Vector3.up * .004f);
+            closedSign.localRotation = Quaternion.Euler(0, -4, 0);
+            Part("Card", closedSign, Vector3.zero).localScale = new Vector3(3.3f, 1, .95f);
+            Text(closedSign, Lang.T("CLOSED", "FERMÉ"), Vector3.up * .007f + Vector3.forward * .016f, .07f, new Color(.7f, .035f, .055f));
+            Text(closedSign, Lang.T("no more rounds on this floor", "plus de manches à cet étage"), Vector3.up * .007f + Vector3.back * .036f, .026f, Ink);
+            closedSign.gameObject.SetActive(v.Table.Left == 0);
+            closed = v.Table.Left == 0;
             int n = v.Table.Seats.Length;
             counts = new int[n + 1];
             spots = new Vector3[n];
@@ -244,19 +250,30 @@ namespace CasinoHeist
                 float r = k * (kind == 1 ? 15200 : 930) + Mathf.Sin(k * 30) * 2;
                 if (kind == 3)
                 {
-                    // A low thump and growl from the dark behind the players.
-                    float env = Mathf.Clamp01(t * 9) * Mathf.Exp(-t * 2.2f);
-                    samples[i] = env * (.32f * Mathf.Sin(2 * Mathf.PI * (52 + 9 * Mathf.Sin(t * 23)) * t) + .16f * noise * Mathf.Sin(2 * Mathf.PI * 31 * t));
+                    // "Ah... ah..." breathing in on a rising vowel, then a sharp burst.
+                    float vowel = 0, burst = 0;
+                    if (t < .95f)
+                    {
+                        float gasp = Mathf.Sin(Mathf.PI * Mathf.Clamp01((t % .47f) / .4f)) * (.5f + .5f * t);
+                        float f0 = 190 + 120 * t;
+                        vowel = gasp * (.14f * Mathf.Sin(2 * Mathf.PI * f0 * t) + .08f * Mathf.Sin(2 * Mathf.PI * f0 * 3.1f * t) + .07f * noise);
+                    }
+                    else burst = Mathf.Exp(-(t - .95f) * 7) * (.55f * noise + .18f * Mathf.Sin(2 * Mathf.PI * 150 * t));
+                    samples[i] = vowel + burst;
                     continue;
                 }
                 if (kind == 4)
                 {
-                    // Two innocent whistled notes, the second one sliding up.
-                    bool second = t > seconds * .45f;
-                    float local = second ? t - seconds * .45f : t;
-                    float pitch = second ? 1180 + 520 * local : 1460;
-                    float env = Mathf.Sin(Mathf.PI * Mathf.Clamp01(local / (seconds * (second ? .55f : .4f))));
-                    samples[i] = env * (.2f * Mathf.Sin(2 * Mathf.PI * pitch * t + 3 * Mathf.Sin(t * 37)) + .02f * noise);
+                    // A little magic sparkle: three bright pings going up.
+                    float sum = 0;
+                    for (int n = 0; n < 3; n++)
+                    {
+                        float start = n * .09f;
+                        if (t < start) continue;
+                        float f = 1568 * Mathf.Pow(1.26f, n);
+                        sum += Mathf.Exp(-(t - start) * 9) * (.16f * Mathf.Sin(2 * Mathf.PI * f * t) + .05f * Mathf.Sin(2 * Mathf.PI * f * 2.76f * t));
+                    }
+                    samples[i] = sum;
                     continue;
                 }
                 samples[i] = kind == 0 ? noise * Mathf.Sin(t / seconds * Mathf.PI) * .17f :
@@ -347,8 +364,11 @@ namespace CasinoHeist
             Animate();
         }
 
+        bool closed;
         void Rebuild(View s)
         {
+            closed = s.Left == 0;
+            closedSign.gameObject.SetActive(closed);
             if (live) Object.Destroy(live.gameObject);
             live = Part("Hands", room, Vector3.zero);
             piles.Clear();
@@ -367,8 +387,10 @@ namespace CasinoHeist
             if (s.Diverted && !diverted)
             {
                 divertAt = Time.time - vizAge;
-                whistled = vizAge > DivertTime * .8f;
-                if (vizAge < 1) { behind.PlayOneShot(growl, .9f); if (s.Tell) sound.PlayOneShot(slide, .3f); }
+                // Every client picks the same act for the round.
+                magic = (unchecked((uint)s.Round * 2654435761u) >> 16 & 1) == 1;
+                chimed = vizAge > 1;
+                if (vizAge < .5f && !magic) sound.PlayOneShot(sneeze, 1);
             }
             diverted = s.Diverted;
             // The sleeve corner and the bent card only exist when he really swapped.
@@ -439,18 +461,24 @@ namespace CasinoHeist
             float pick = Mathf.Sin(Mathf.PI * u);
             float sw = Mathf.Clamp01((t - sweep) / 1.07f);
             float chuckle = (1 - Mathf.Clamp01(t - snicker)) * Mathf.Sin(34 * t);
-            // Diversion: point behind the players with a bent arm, the other hand on the hole card,
-            // then whistle and look innocent. A bluff is the same show without the card.
-            float d = Mathf.Clamp01((t - divertAt) / DivertTime);
-            bool showing = t - divertAt < DivertTime;
-            float look = showing ? Mathf.SmoothStep(0, 1, d / .15f) * (1 - Mathf.SmoothStep(0, 1, (d - .68f) / .17f)) : 0;
-            float onCard = showing ? Mathf.SmoothStep(0, 1, (d - .08f) / .17f) * (1 - Mathf.SmoothStep(0, 1, (d - .62f) / .18f)) : 0;
-            float innocent = showing ? Mathf.Sin(Mathf.PI * Mathf.Clamp01((d - .74f) / .26f)) : 0;
-            if (showing && !whistled && d > .74f) { whistled = true; sound.PlayOneShot(whistle, .55f); }
-            if (bubble) bubble.gameObject.SetActive(showing && d > .06f && d < .72f);
+            // Diversion, one of two acts picked per round: a fake sneeze into the elbow, or a chip
+            // pulled from behind the ear and tossed. Meanwhile the left hand covers the hole card.
+            // A bluff is the same show without the card.
+            float a = t - divertAt;
+            bool showing = a < DivertTime;
+            var act = showing ? Act(a, magic) : default;
+            float onCard = act.card;
+            if (showing && magic && !chimed && a > 1) { chimed = true; sound.PlayOneShot(chime, .8f); }
+            if (bubble)
+            {
+                string line = !showing ? "" : magic ? (a > 1 && a < 2.3f ? Lang.T("Ta-da!", "Tadaa !") : "") :
+                    a > .15f && a < 1 ? "Ah... ah..." : a >= 1 && a < 1.8f ? Lang.T("ACHOO!", "ATCHOUM !") : a > 2.1f && a < 2.9f ? Lang.T("*sniff*", "*snif*") : "";
+                bubble.gameObject.SetActive(line != "");
+                if (line != "" && bubble.text != line) bubble.text = line;
+            }
             float clock = (float)(Net.Clock % 120);
             marquee.intensity = 1.25f + .1f * Mathf.Sin(3 * clock) - (clock % 9 < .13f ? .85f : 0);
-            if (t - divertAt < .6f && Mathf.Sin(t * 71) > .2f) marquee.intensity *= .2f;
+            if (closed) marquee.intensity *= .3f;
             float idle = clock % 8;
             float tap = Mathf.Abs(Mathf.Sin(idle * 13)) * Mathf.Clamp01(2 - idle);
             float chain = Mathf.Sin(Mathf.PI * Mathf.Clamp01((idle - 3) / 1.7f));
@@ -463,11 +491,12 @@ namespace CasinoHeist
             float judged = Mathf.Sin(Mathf.PI * Mathf.Clamp01((t - judgedAt) / 2.3f));
             if (verdict == 1) pout = Mathf.Max(pout, judged);
             if (verdict == 2) rub = Mathf.Max(rub, judged);
-            trick.gameObject.SetActive(marked && showing && d > .28f && d < .66f);
-            sleeve.gameObject.SetActive(marked && t - divertAt > DivertTime * .5f);
+            float slideStart = magic ? 1.05f : 1.1f, slideTime = magic ? .6f : .5f;
+            trick.gameObject.SetActive(marked && showing && a > slideStart && a < slideStart + slideTime);
+            sleeve.gameObject.SetActive(marked && a > 1.8f);
             // The hand drives the chip. Release on the felt before the first
             // sweep frame and return to the same point before sliding again.
-            bool holding = sw >= 1 && rub <= 0 && pout <= 0 && surprise <= 0 && look <= 0 && onCard <= 0;
+            bool holding = sw >= 1 && rub <= 0 && pout <= 0 && surprise <= 0 && act.arm <= 0 && onCard <= 0;
             if (holding) chipSlide = Mathf.MoveTowards(chipSlide, .065f * Mathf.Sin(clock * 4), .34f * Time.deltaTime);
             var gripWrist = new Vector3(-.432f + chipSlide, .956f, .504f);
             if (!holding)
@@ -477,9 +506,10 @@ namespace CasinoHeist
                 token.localRotation = Quaternion.identity;
             }
             float breathe = .011f * Mathf.Sin(2.8f * t) + .045f * rub * Mathf.Sin(18 * t) - .093f * pout + .12f * surprise;
-            chest.localPosition = new Vector3(0, .78f + breathe + chuckle * .032f, -pick * .077f);
-            head.localRotation = Quaternion.Euler(4 * Mathf.Sin(t * 1.55f) + chuckle * 12 - 24 * pout + 18 * surprise + 9 * rub + 14 * look + 16 * innocent,
-                22 * look - 9 * innocent + 4 * Mathf.Sin(t), 0);
+            chest.localPosition = new Vector3(0, .78f + breathe + chuckle * .032f + act.rise, -pick * .077f + act.lean);
+            head.localRotation = Quaternion.Euler(4 * Mathf.Sin(t * 1.55f) + chuckle * 12 - 24 * pout + 18 * surprise + 9 * rub + act.pitch,
+                act.yaw + 4 * Mathf.Sin(t), 0);
+            magicChip.gameObject.SetActive(act.chip);
             Vector3 deal = Vector3.Lerp(Shoe, target, Mathf.SmoothStep(0, 1, u)) + Vector3.up * (pick * .11f);
             if (flying)
             {
@@ -524,8 +554,8 @@ namespace CasinoHeist
                     if (i == 1)
                     {
                         tip.y += tap * .055f;
-                        tip = Vector3.Lerp(tip, new Vector3(.14f, .925f, .67f), chain * (1 - look));
-                        wrist = Vector3.Lerp(wrist, new Vector3(.365f, 1.08f, .52f), chain * (1 - look));
+                        tip = Vector3.Lerp(tip, new Vector3(.14f, .925f, .67f), chain * (1 - act.arm));
+                        wrist = Vector3.Lerp(wrist, new Vector3(.365f, 1.08f, .52f), chain * (1 - act.arm));
                     }
                     float scrub = .065f * side * Mathf.Sin(19 * t);
                     wrist = Vector3.Lerp(wrist, new Vector3(.081f * side, 1.1f + scrub, .51f), rub);
@@ -533,11 +563,10 @@ namespace CasinoHeist
                     wrist = Vector3.Lerp(wrist, new Vector3(.16f * side, 1.115f, .51f), pout);
                     tip = Vector3.Lerp(tip, new Vector3(.1f * side, 1.337f, .41f), pout);
                 }
-                if (i == 1 && look > 0)
+                if (i == 1 && act.arm > 0)
                 {
-                    elbow = Vector3.Lerp(elbow, PointElbow, look);
-                    wrist = Vector3.Lerp(wrist, PointWrist, look);
-                    tip = Vector3.Lerp(tip, PointTip, look);
+                    // Act poses are absolute targets, chained in two steps (raise, then the act itself).
+                    Pose(shoulder, magic, act, ref elbow, ref wrist, ref tip);
                 }
                 if (i == 0 && onCard > 0)
                 {
@@ -560,16 +589,20 @@ namespace CasinoHeist
                 tip.x = Mathf.Clamp(tip.x, limit, wrist.x + .55f);
                 Segment(upper[i], shoulder, elbow, .43f);
                 Segment(fore[i], elbow, wrist, .43f);
-                bool pointing = i == 1 && look > .3f;
-                if (i == 1) { point.gameObject.SetActive(pointing); hand[1].gameObject.SetActive(!pointing); }
-                Segment(pointing ? point : hand[i], wrist, tip, .30f);
+                Segment(hand[i], wrist, tip, .30f);
+                if (i == 1 && act.chip)
+                {
+                    float toss = (a - 1.45f) / .55f;
+                    magicChip.localPosition = tip + new Vector3(0, .05f, -.02f) + Vector3.up * (toss > 0 && toss < 1 ? 1.28f * toss * (1 - toss) : 0);
+                    magicChip.localRotation = Quaternion.Euler(-75, a * 516, 0);
+                }
                 if (i == 0)
                 {
                     // The swapped card slides out of the left cuff onto the hole card.
                     var cuff = wrist + (elbow - wrist).normalized * .05f;
                     if (trick.gameObject.activeSelf)
                     {
-                        float k = Mathf.Clamp01((d - .28f) / .38f);
+                        float k = Mathf.Clamp01((a - slideStart) / slideTime);
                         var to = HoleCard + Vector3.up * .014f;
                         trick.localPosition = Vector3.Lerp(cuff + Vector3.down * .02f, to, k);
                         var flat = Vector3.ProjectOnPlane(to - cuff, Vector3.up);
@@ -589,6 +622,59 @@ namespace CasinoHeist
                 }
             }
         }
+        static float Ease(float a, float b, float t) => Mathf.SmoothStep(0, 1, (t - a) / (b - a));
+        struct ActPose { public float arm, raise, show, card, pitch, yaw, rise, lean; public bool chip; }
+        // Timings match the approved preview (docs: cheat-animation GIFs), in seconds from the start.
+        static ActPose Act(float a, bool magic)
+        {
+            var p = new ActPose();
+            if (magic)
+            {
+                p.raise = Ease(0, .4f, a) * (1 - Ease(.75f, 1.05f, a));      // hand behind the ear
+                p.show = Ease(.75f, 1.1f, a) * (1 - Ease(2.3f, 2.7f, a));    // chip shown to the players
+                p.card = Ease(.7f, 1f, a) * (1 - Ease(1.7f, 2f, a));
+                float bow = Ease(2.6f, 2.9f, a) * (1 - Ease(3.1f, 3.4f, a));
+                p.pitch = 6 * p.raise - 10 * p.show - 14 * bow;
+                p.yaw = -14 * p.raise + 8 * p.show;
+                p.rise = .02f * p.show;
+                p.lean = -.05f * bow;
+                p.chip = a > .55f && p.show > 0 || p.raise > .6f;
+            }
+            else
+            {
+                p.raise = Ease(0, .9f, a) * (1 - Ease(1f, 1.12f, a));        // ah... ah...
+                p.show = Ease(1f, 1.12f, a) * (1 - Ease(1.85f, 2.3f, a));    // ACHOO into the elbow
+                p.card = Ease(.85f, 1.1f, a) * (1 - Ease(1.65f, 1.95f, a));
+                float shake = Ease(2.2f, 2.4f, a) * (1 - Ease(2.9f, 3.2f, a));
+                float pulse = .6f + .4f * Mathf.Sin(a * 9);
+                p.pitch = 30 * p.raise * pulse - 10 * p.show;
+                p.yaw = -16 * shake * Mathf.Sin((a - 2.2f) * 22);
+                p.rise = .045f * p.raise - .07f * p.show;
+                p.lean = -.07f * p.show;
+            }
+            p.arm = Mathf.Max(p.raise, p.show);
+            return p;
+        }
+        static void Pose(Vector3 shoulder, bool magic, ActPose p, ref Vector3 elbow, ref Vector3 wrist, ref Vector3 tip)
+        {
+            Vector3 e1, w1, t1, e2, w2, t2;
+            if (magic)
+            {
+                var ear = new Vector3(.34f, 1.68f, .821f);
+                e1 = shoulder + new Vector3(.22f, -.1f, -.05f).normalized * .43f; w1 = ear + Vector3.down * .27f; t1 = ear + new Vector3(0, .06f, -.05f);
+                t2 = new Vector3(.46f, 1.52f, .121f);
+                w2 = t2 + (shoulder - t2).normalized * .27f + Vector3.up * .063f;
+                e2 = Vector3.Lerp((shoulder + w2) * .5f + new Vector3(.145f, .045f, 0), shoulder + new Vector3(.18f, -.28f, -.3f).normalized * .43f, .5f);
+            }
+            else
+            {
+                e1 = new Vector3(.4f, 1.2f, .571f); w1 = new Vector3(.26f, 1.36f, .361f); t1 = new Vector3(.16f, 1.5f, .271f);
+                e2 = new Vector3(.16f, 1.32f, .341f); w2 = new Vector3(-.08f, 1.47f, .361f); t2 = new Vector3(-.3f, 1.55f, .471f);
+            }
+            elbow = Vector3.Lerp(Vector3.Lerp(elbow, e1, p.raise), e2, p.show);
+            wrist = Vector3.Lerp(Vector3.Lerp(wrist, w1, p.raise), w2, p.show);
+            tip = Vector3.Lerp(Vector3.Lerp(tip, t1, p.raise), t2, p.show);
+        }
         static void Segment(Transform bone, Vector3 a, Vector3 b, float length)
         {
             bone.localPosition = a;
@@ -601,8 +687,8 @@ namespace CasinoHeist
             Object.Destroy(neon); Object.Destroy(slide);
             Object.Destroy(chips);
             Object.Destroy(laugh);
-            Object.Destroy(growl);
-            Object.Destroy(whistle);
+            Object.Destroy(sneeze);
+            Object.Destroy(chime);
         }
     }
 }
