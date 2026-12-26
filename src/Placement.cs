@@ -74,6 +74,7 @@ namespace CasinoHeist
                 b.Expand(1.5f);
                 blocked.Add(b);
             }
+            Doors.Find();
             var options = new List<Vector3>();
             var aisle = Vector3.ProjectOnPlane(end - start, Vector3.up);
             var levels = anchors.SelectMany(a => new[] { Mathf.RoundToInt(a.y), Mathf.RoundToInt(a.y) - 1 }).Where(y => Mathf.Abs(y - start.y) < 6).Distinct().OrderBy(y => y);
@@ -87,7 +88,8 @@ namespace CasinoHeist
                         float t = Vector3.Dot(d, aisle) / Mathf.Max(.1f, aisle.sqrMagnitude);
                         if (d.magnitude < 4 || (d - aisle * Mathf.Clamp01(t)).magnitude < 2 ||
                             ext.Any(e => Vector3.ProjectOnPlane(e - p, Vector3.up).magnitude < 3) ||
-                            blocked.Any(b => b.Contains(p + Vector3.up)) || !Clear(p)) continue;
+                            blocked.Any(b => b.Contains(p + Vector3.up)) || !Clear(p) ||
+                            Doors.Hit(p, Quaternion.identity, new Vector3(.7f, 1, .7f))) continue;
                         // Keep the search on the shop side of walls.
                         if (!anchors.Any(a => (a - p).sqrMagnitude < 144 &&
                             !Physics.Linecast(p + Vector3.up * 1.35f, new Vector3(a.x, p.y + 1.35f, a.z), Floor, Ignore))) continue;

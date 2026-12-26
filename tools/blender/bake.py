@@ -5,7 +5,7 @@ from model import *
 kind=sys.argv[-1]
 build(kind)
 out=Path("assets")
-SIZE=2048 if kind=='dealer' else 1024
+SIZE={'dealer':2048,'point':1024}.get(kind,1024)
 sc=bpy.context.scene
 def node_matrix(name):
     return Matrix.Translation(origins[name])
@@ -17,7 +17,7 @@ for o in parts:
         try: bpy.ops.object.modifier_apply(modifier=m.name)
         except Exception as e: print("mod fail", o.name, m.name, e)
 # polygon budget: collapse-decimate the dense cloth and cage meshes (keeps the silhouette, drops flat-area density)
-budget = float(os.environ.get("DECIMATE", "0.42" if kind=="dealer" else "0.52"))
+budget = float(os.environ.get("DECIMATE", "0.52" if kind=="room" else "0.42"))
 if budget:
     for o in parts:
         t = sum(len(p.vertices) - 2 for p in o.data.polygons)

@@ -167,7 +167,8 @@ namespace CasinoHeist
             v.Basement = v.Hatch + Vector3.down * 30;
             Game = new Blackjack(ModConfig.PlayerSeats.Value, ModConfig.HandsPerShop.Value, ModConfig.ConfirmTimeout.Value,
                 ModConfig.TurnTimer.Value, ModConfig.CheatChance.Value, ModConfig.CheatTells.Value,
-                SemiFunc.StatGetRunCurrency, SetBalance, new System.Random(Guid.NewGuid().GetHashCode()));
+                SemiFunc.StatGetRunCurrency, SetBalance, new System.Random(Guid.NewGuid().GetHashCode()),
+                ModConfig.BluffChance.Value, ModConfig.Accusations.Value, ModConfig.AccuseReward.Value, ModConfig.AccuseFine.Value);
             v.Table = Game.State;
             Visit = v;
             dirty = true;
@@ -275,7 +276,7 @@ namespace CasinoHeist
             if (!Host) Net.Request(Visit, m, arg, ++serial);
             else if (!Apply(Local, m, arg)) Tip(Lang.T("That move isn't available.", "Ce coup n'est pas possible."));
         }
-        internal void Tip(string text) { tip = text; tipUntil = Time.time + 2.6f; tipAt = Time.unscaledTime; }
+        internal void Tip(string text, float seconds = 2.6f) { tip = text; tipUntil = Time.time + seconds; tipAt = Time.unscaledTime; }
 
         Vector3 Exit => Visit.Hatch + new Vector3(.21f, .23f, -.33f);
         internal void Travel(bool toRoom, bool table = false)
@@ -341,9 +342,15 @@ namespace CasinoHeist
                 press |= kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame;
             }
             if (horizontal != 0 || vertical != 0 || digit >= 0) prompts.Reset();
+            // HELP sits right of LEAVE and ACCUSE left of it, outside the grid.
+            bool accuse = Table.CanAccuse(Seat);
+            if (selected == Controls.Accuse && !accuse) selected = Controls.Leave;
             if (selected == Controls.Leave && horizontal > 0) selected = Controls.Help;
-            else if (selected != Controls.Help || horizontal < 0 || vertical < 0)
-                selected = Controls.Select(options, selected == Controls.Help ? Controls.Leave : selected, horizontal, vertical, ref column);
+            else if (selected == Controls.Leave && horizontal < 0 && accuse) selected = Controls.Accuse;
+            else if (selected == Controls.Accuse && horizontal > 0) selected = Controls.Leave;
+            else if (selected == Controls.Accuse && vertical > 0) { }
+            else if (selected != Controls.Help && selected != Controls.Accuse || horizontal < 0 || vertical < 0)
+                selected = Controls.Select(options, selected == Controls.Help || selected == Controls.Accuse ? Controls.Leave : selected, horizontal, vertical, ref column);
             if (digit >= 0)
             {
                 int shortcut = Table.CanBet ? digit : Controls.Hit + digit;
@@ -360,8 +367,17 @@ namespace CasinoHeist
             else if (selected == Controls.Confirm) Send(Move.Confirm, h.Bet);
             else if (selected == Controls.Leave) RequestLeave();
             else if (selected == Controls.Help) prompts.Guide = true;
+            else if (selected == Controls.Accuse) Accuse();
             else Send((Move)((int)Move.Hit + selected - Controls.Hit));
         }
+
+        void Accuse()
+        {
+            if (Table.CanAccuse(Seat)) Send(Move.Accuse);
+            else Tip(Table.Accuser != 0 ? Lang.T("Someone already called him out.", "Quelqu'un l'a déjà dénoncé.") :
+                Lang.T("Nothing to call out right now.", "Rien à dénoncer pour l'instant."));
+        }
+        static Key AccuseKey => KeyChoices.Parse(ModConfig.AccuseKey.Value, Key.G);
 
         static string Press(string en, string fr) => Lang.T($"Press {Hud.Interact} " + en, $"Appuie sur {Hud.Interact} " + fr);
 
@@ -369,7 +385,7 @@ namespace CasinoHeist
         {
             prompt = "";
             var cam = Camera.main;
-            if (!cam || (ChatManager.instance && ChatManager.instance.chatActive) || DevMenu.Instance.IsOpen || PlayerAvatar.instance.isDisabled || PlayerAvatar.instance.deadSet ||
+            if (!cam || (ChatManager.instance && ChatManager.instance.chatActive) || DevCommand.MenuOpen || PlayerAvatar.instance.isDisabled || PlayerAvatar.instance.deadSet ||
                 Time.timeScale == 0 || PlayerAvatar.instance.tumble && PlayerAvatar.instance.tumble.isTumbling)
             { hold = 0; return; }
             var kb = Keyboard.current;
@@ -385,6 +401,7 @@ namespace CasinoHeist
                     return;
                 }
                 if (help) { prompts.Reset(); prompts.Guide = true; return; }
+                if (kb[AccuseKey].wasPressedThisFrame && (Table.Diverted || Table.Verdict != 0)) { Accuse(); return; }
                 if (escape) { prompts.Reset(); return; }
                 if (prompts.Cost > 0 && enter) { RequestLeave(); return; }
                 if (kb[KeyChoices.Parse(ModConfig.CameraKey.Value, Key.V)].wasPressedThisFrame)

@@ -242,13 +242,14 @@ def sleeve(s,side):
     stud(x,-.104,.465,.012,'black')
 
 
-def hand(s,side):
+def hand(s,side,point=False):
     """Three enamel fingers, exposed hinge pins and a sprung thumb.
     Work in wrist coordinates (inward, reach, pad depth), in millimetres.
     The two casts have different preset bends, each remains one rigid node.
     """
     x=.402*s
-    tag('Hand'+side,(x,0,.414))
+    # The pointing cast is a separate rigid node, swapped in for the diversion.
+    tag(('Point' if point else 'Hand')+side,(x,0,.414))
     def p(i,d,h):
         return (x-s*i*.001,h*.001,.414-d*.001)
 
@@ -305,6 +306,10 @@ def hand(s,side):
             casting([(da+dy*u-dz*v,ha+dz*u+dy*v) for u,v in outline],
                     i-width,i+width,material,6)
         link(d0,0,d1,h1,14,13,'botPaint')
+        if d2<d1:
+            # Folded into the palm: a plain second link turned back toward the wrist.
+            link(d1,h1,d2,h2,13,4,'botPaint')
+            return
         # Rounded impact-resistant nose and a separate flat rubber sole.
         nose=[(d1+13,h1-12),(d1+23,h1-17),(d2+10,h2-45),
               (d2+19,h2-32),(d2+18,h2-12),(d2+10,h2-6),
@@ -312,7 +317,12 @@ def hand(s,side):
         casting(nose,i-width+1,i+width-1,'botPaint',7)
         casting([(d2-17,h2-10),(d2+18,h2-10),(d2+15,h2),(d2-16,h2)],
                 i-width+3,i+width-3,'joint',3)
-    if s<0:
+    if point:
+        # Index straight out, the other two folded into the palm.
+        finger(63,143,214,-4,288,-6,28)
+        finger(-4,145,172,52,132,84,28)
+        finger(-70,138,166,48,128,78,26)
+    elif s<0:
         finger(63,143,205,13,246,96,28)
         finger(-4,145,204,10,242,76,28)
         finger(-70,138,192,9,227,64,26)
@@ -325,6 +335,8 @@ def hand(s,side):
     pin(95,99,23,29,25)
     end=251 if s<0 else 216
     depth=109 if s<0 else 65
+    if point:
+        end,depth=200,112
     casting([(95,7),(113,3),(181,31),(182,63),(157,72),(96,43)],
             103,145,'botTrim',9)
     pin(126,182,51,24,23)
@@ -333,6 +345,10 @@ def hand(s,side):
              (188,66)],119,156,'botPaint',7)
     casting([(end-15,depth-25),(end+18,depth-25),(end+17,depth+1),
              (end-11,depth+1)],112,123,'joint',3)
+
+
+def pointer():
+    hand(1,'R',point=True)
 
 
 def dealer():

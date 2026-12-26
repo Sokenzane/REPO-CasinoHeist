@@ -337,4 +337,138 @@ for (int seats = 1; seats <= 6; seats++)
         Check(Wire.Pack(summary).Length <= 1024);
     }
 }
+// Diversions and accusations.
+Blackjack Accusing(int n, int cheat = 0, int bluff = 0, int seed = 162)
+{
+    var t = new Blackjack(n, 0, 0, 20, cheat, true, () => money, x => money = x, new Random(seed), bluff, true, 1, 1);
+    for (int i = 1; i <= n; i++) Check(t.Act(i, Sit, i - 1));
+    return t;
+}
+Check(Controls.Speech(Accuse, 0, false) != null && Controls.Speech(Accuse, 0, true) != null);
+// A caught cheat: the swap is undone, the house pays a bonus, and he plays straight for the visit.
+money = 20;
+g = Accusing(2);
+Check(g.Act(1, Bet, 2) && g.Act(2, Bet, 1));
+g.ForceCheat = true;
+Stack(g, 9, 9, 9, 7, 6, 2, 8);
+Check(g.State.Turn == 0 && g.Act(1, Stand) && g.Act(2, Stand));
+Check(g.State.Phase == Phase.Reveal && g.State.Diverted && g.State.Tell && !g.State.Window);
+Check(!g.State.CanAccuse(0) && !g.Act(1, Accuse));
+g.Tick(3);
+Check(g.State.Phase == Phase.Dealer && g.State.Window && g.State.CanAccuse(0) && g.State.CanAccuse(1));
+var mid = Wire.Read(Wire.Pack(g.State));
+Check(mid.Window && mid.Diverted && mid.Tell && mid.Accuser == 0);
+Check(!g.Act(3, Accuse) && g.Act(2, Accuse) && !g.Act(1, Accuse) && g.State.Accuser == 2);
+g.Finish();
+Check(g.State.Verdict == 1 && g.Caught && g.State.Bonus == 1 && !g.State.Window);
+Check(g.State.Dealer.SequenceEqual(new[] { 9, 2, 8 }) && g.State.Seats[0].Paid == 4 && g.State.Seats[1].Paid == 2);
+Check(money == 20 - 3 + 6 + 1 && g.State.History[0].TeamNet == 4);
+Check(g.State.History[0].Results.SequenceEqual(new[] { Outcome.Win, Outcome.Win }));
+var judged = Wire.Read(Wire.Pack(g.State));
+Check(judged.Verdict == 1 && judged.Accuser == 2 && judged.Bonus == 1);
+Check(g.Act(2, Leave));
+for (int r = 0; r < 30; r++)
+{
+    Check(g.Act(1, Bet, 1));
+    g.ForceCheat = true;
+    g.ForceBluff = true;
+    Stack(g, 9, 9, 9, 7, 6, 2, 8);
+    while (g.State.Phase == Phase.Playing) g.Act(g.State.Turn + 1, Stand);
+    g.Finish();
+    Check(!g.State.Diverted && !g.State.Tell && g.State.Verdict == 0);
+    g.Tick(10);
+}
+// A bluff: no swap, the accuser's team pays a fine of one bet.
+money = 20;
+g = Accusing(2);
+Check(g.Act(1, Bet, 5) && g.Act(2, Bet, 1));
+g.ForceBluff = true;
+Stack(g, 9, 9, 9, 7, 6, 2, 8);
+Check(g.Act(1, Stand) && g.Act(2, Stand) && g.State.Diverted && !g.State.Tell);
+g.Finish();
+Check(g.State.Phase == Phase.Results && g.State.Window && g.State.Seconds == View.AccuseAfterResults);
+int before = money;
+Check(g.Act(1, Accuse) && g.State.Verdict == 2 && g.State.Bonus == -5 && money == before - 5);
+Check(!g.Caught && !g.Act(2, Accuse) && g.State.History[0].TeamNet == 12 - 6 - 5);
+// The window shuts 5 s after the results, and a new bet shuts it too.
+money = 20;
+g = Accusing(1);
+Check(g.Act(1, Bet, 2));
+g.ForceBluff = true;
+Stack(g, 9, 9, 9, 7, 6);
+Check(g.Act(1, Stand));
+g.Finish();
+Check(g.State.CanAccuse(0));
+g.Tick(4.9f);
+Check(g.State.Window);
+g.Tick(.2f);
+Check(!g.State.Window && !g.Act(1, Accuse) && g.State.Verdict == 0);
+Check(g.Act(1, Bet, 1));
+g.ForceBluff = true;
+Stack(g, 9, 9, 9, 7, 6);
+Check(g.Act(1, Stand));
+g.Finish();
+Check(g.State.Window && g.Act(1, Bet, 1) && !g.State.Window && g.State.Seconds == 0 && !g.Act(1, Accuse));
+// Only a seated player with a stake this round, not one who walked away from it.
+money = 20;
+g = Accusing(3);
+Check(g.Act(1, Bet, 2) && g.Act(2, Bet, 2));
+g.ForceBluff = true;
+Stack(g, 9, 9, 9, 7, 6, 2, 8, 3);
+Check(g.ForceDeal());
+while (g.State.Phase == Phase.Dealing) g.Tick(1);
+Check(g.Act(1, Leave, 2) && g.Act(2, Stand));
+g.Tick(3);
+Check(g.State.Window && !g.State.CanAccuse(0) && !g.State.CanAccuse(2) && !g.Act(3, Accuse) && g.State.CanAccuse(1));
+// The fine is at least $1K and never more than the team has.
+money = 3;
+g = Accusing(1);
+Check(g.Act(1, Bet, -1));
+g.ForceBluff = true;
+Stack(g, 9, 9, 3, 7, 6, 8);
+Check(g.Act(1, Stand));
+g.Finish();
+Check(money == 0 && g.State.Window && g.Act(1, Accuse) && money == 0 && g.State.Bonus == 0 && g.State.Verdict == 2);
+// No accusations without the setting.
+money = 20;
+g = Game();
+Check(g.Act(1, Bet, 2));
+g.ForceBluff = true;
+Stack(g, 9, 9, 9, 7, 6);
+Check(g.Act(1, Stand) && g.State.Diverted);
+g.Finish();
+Check(!g.State.Window && !g.Act(1, Accuse));
+// A broken verdict or accuser is refused on the wire.
+var bad = Wire.Read(Wire.Pack(judged));
+bad.Verdict = 3;
+try { Wire.Read(Wire.Pack(bad)); Check(false); } catch (System.IO.InvalidDataException) { Check(true); }
+bad.Verdict = 1; bad.Accuser = 9;
+try { Wire.Read(Wire.Pack(bad)); Check(false); } catch (System.IO.InvalidDataException) { Check(true); }
+// Rare by default: real swaps keep their old rate, bluffs add about 3 % of rounds.
+int Rate(int bluff, out int swaps, out int shows)
+{
+    var t = Accusing(1, 5, bluff, 7);
+    swaps = shows = 0;
+    int rounds = 0;
+    for (; rounds < 40000; rounds++)
+    {
+        money = 1000;
+        Check(t.Act(1, Bet, 2) && t.Act(1, Confirm, 2));
+        while (t.State.Phase != Phase.Results)
+        {
+            if (t.State.Phase == Phase.Playing) t.Act(1, Blackjack.Score(t.State.Seats[0].Cards) < 15 ? Hit : Stand);
+            else t.Tick(10);
+        }
+        Check(!t.State.Tell || t.State.Diverted);
+        if (t.State.Tell) swaps++;
+        if (t.State.Diverted) shows++;
+        t.Tick(10);
+    }
+    return rounds;
+}
+int total = Rate(3, out int realSwaps, out int diversions);
+Rate(0, out int plainSwaps, out int plainShows);
+Check(plainShows == plainSwaps && diversions < total * .08 && diversions > realSwaps);
+Check(Math.Abs(realSwaps - plainSwaps) < total * .006 && realSwaps < total * .05);
+Console.WriteLine($"Diversions {100.0 * diversions / total:0.0} % of rounds, real swaps {100.0 * realSwaps / total:0.0} % (without bluffs {100.0 * plainSwaps / total:0.0} %).");
 Console.WriteLine($"{count} checks passed, including 3000 rounds.");

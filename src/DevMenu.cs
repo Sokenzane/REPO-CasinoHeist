@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 
 namespace CasinoHeist
 {
-    internal sealed class DevMenu : MonoBehaviour
+    internal sealed partial class DevMenu : MonoBehaviour
     {
         internal static DevMenu Instance { get; private set; }
         public bool IsOpen { get; set; }
@@ -34,12 +34,12 @@ namespace CasinoHeist
         string[] Rows => Lang.French ? new[]{"Gagner le niveau, aller au magasin","Donner $1K à l'équipe","Donner $10K à l'équipe","Donner $100K à l'équipe",
             "Aller à la trappe","Aller à la table","Ouvrir la trappe","Déplacer la trappe",
             "Forcer la prochaine carte","Forcer la prochaine triche",
-            "Remettre à zéro la limite de manches","Écrire le sabot dans le log","Forcer la donne (mises validées)"}
+            "Remettre à zéro la limite de manches","Écrire le sabot dans le log","Forcer la donne (mises validées)","Forcer le prochain bluff (diversion sans triche)"}
             : new[]{"Win level, go to shop","Give team $1K","Give team $10K","Give team $100K",
             "Go to hatch","Go to table","Open hatch","Re-roll hatch",
             "Force next card","Force next cheat attempt",
-            "Reset round limit","Print shoe to log","Force deal (confirmed only)"};
-        static readonly Color Accent = new Color(.37f, .83f, .65f); // table felt
+            "Reset round limit","Print shoe to log","Force deal (confirmed only)","Force next bluff (diversion, no cheat)"};
+        internal static readonly Color Accent = new Color(.37f, .83f, .65f); // table felt
         void OnGUI()
         {
             if (!IsOpen || Event.current.type != EventType.Repaint) return;
@@ -53,6 +53,17 @@ namespace CasinoHeist
 
     internal sealed partial class Casino
     {
+        /// <summary>In a shop with the basement set up.</summary>
+        internal bool TableReady => Shop && Game != null && Visit != null && !ending;
+
+        /// <summary>Dev: the table keeps the team's money while it runs, so extra money goes through it.</summary>
+        internal bool GrantAtTable(int k)
+        {
+            if (!Host || !TableReady) return false;
+            Game.Grant(k);
+            return true;
+        }
+
         internal string DebugAction(int i, int card)
         {
             if (!Host) return Lang.T("Host only.", "Hôte seulement.");
@@ -63,7 +74,7 @@ namespace CasinoHeist
                 case 2: return GiveMoney(10);
                 case 3: return GiveMoney(100);
             }
-            if (!Shop || Game == null || Visit == null || ending) return Lang.T("Wait for a shop and a clear spot.", "Attends un magasin et un endroit dégagé.");
+            if (!TableReady) return Lang.T("Wait for a shop and a clear spot.", "Attends un magasin et un endroit dégagé.");
             switch (i)
             {
                 case 4: Travel(false); break;
@@ -78,6 +89,7 @@ namespace CasinoHeist
                 case 9: Game.ForceCheat = true; return Lang.T("Queued for next deal.", "Prévu pour la prochaine donne.");
                 case 10: Game.ResetLimit(); break;
                 case 12: return Game.ForceDeal() ? Lang.T("Dealt confirmed bets.", "Mises validées distribuées.") : Lang.T("No confirmed bets ready.", "Aucune mise validée prête.");
+                case 13: Game.ForceBluff = true; return Game.Caught ? Lang.T("He was caught: no more diversions this visit.", "Il s'est fait prendre : plus de diversion pendant cette visite.") : Lang.T("Queued for next dealer turn.", "Prévu pour le prochain tour du croupier.");
                 case 11: Plugin.Log.LogInfo("Shoe, top first   " + string.Join(" ", Game.Shoe.Select(Blackjack.Label))); break;
             }
             return Lang.T("Done.", "Fait.");
@@ -106,8 +118,7 @@ namespace CasinoHeist
         string GiveMoney(int k)
         {
             if (!RunManager.instance || !StatsManager.instance || !PunManager.instance) return Lang.T("No run loaded.", "Aucune partie chargée.");
-            if (Shop && Game != null && Visit != null && !ending) Game.Grant(k);
-            else
+            if (!GrantAtTable(k))
             {
                 SemiFunc.StatSetRunCurrency(SemiFunc.StatGetRunCurrency() + k);
                 Refresh();

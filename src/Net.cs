@@ -19,7 +19,7 @@ namespace CasinoHeist
     internal static class Net
     {
         const byte Code = 162;
-        const int Protocol = 5;
+        const int Protocol = 6;
         public static double Clock => SemiFunc.IsMultiplayer() ? PhotonNetwork.Time : Time.time;
         public static void Publish(Visit v)
         {
@@ -44,7 +44,7 @@ namespace CasinoHeist
                 !(p[0] is string tag) || !(p[1] is int version) || version != Protocol ||
                 !(p[2] is int id) || !(p[3] is int number)) return;
             if (tag == "CHA" && Casino.Host && p.Length == 8 && p[4] is int action && action >= 0 &&
-                action <= (int)Move.PushCover && p[5] is int arg && p[6] is int serial && p[7] is int revision)
+                action <= (int)Move.Accuse && p[5] is int arg && p[6] is int serial && p[7] is int revision)
                 game.RemoteAction(e.Sender, id, number, (Move)action, arg, serial, revision);
             if (tag != "CHS" || Casino.Host || e.Sender != PhotonNetwork.MasterClient?.ActorNumber ||
                 p.Length != 11 || !(p[10] is double stamp) || double.IsNaN(stamp) || double.IsInfinity(stamp) || !(p[4] is float[] a) || a.Length != 9 || !(p[5] is bool open) ||
